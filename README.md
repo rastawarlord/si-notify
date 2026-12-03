@@ -39,7 +39,7 @@ Command-line check (signed to run locally; an unsigned build cannot save to the 
 
 - The secure server address is the tunnel address. It changes when the tunnel restarts: choose **Forget server and code** and enter the new one.
 - Before App Store review: `Info.plist` allows `http` (`NSAllowsArbitraryLoads`), which Apple asks you to justify.
-- Links in messages are not clickable yet.
+- Links: only `https` to sites in Settings > Approved sites (`LinkSafety.swift`). No malware scanning.
 - Nothing secret goes in the repo. The pairing code and server address stay in the Keychain on the device.
 
 See `CHANGELOG.md` for the history of changes.

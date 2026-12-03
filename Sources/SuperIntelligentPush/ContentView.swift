@@ -195,7 +195,7 @@ struct MessagesView: View {
                         }
                     }
                     if !message.body.isEmpty {
-                        Text(message.body).font(.body).textSelection(.enabled)
+                        MessageBody(content: message.body)
                     }
                     Text([message.source, message.displayDate].compactMap { $0 }.joined(separator: " · ")).font(.caption).detailText()
                     if message.secure == false {

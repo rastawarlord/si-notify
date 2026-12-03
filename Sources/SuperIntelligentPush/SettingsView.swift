@@ -36,6 +36,15 @@ struct SettingsView: View {
                 }
             }
             Section {
+                NavigationLink {
+                    ApprovedSitesView()
+                } label: {
+                    Label("Approved sites", systemImage: "link")
+                }
+            } footer: {
+                Text("Links in messages can be tapped only for sites you add here.")
+            }
+            Section {
                 Picker("Show offline after", selection: $offlineAfter) {
                     ForEach(OfflineAfter.choices, id: \.0) { Text($0.1).tag($0.0) }
                 }
@@ -119,6 +128,9 @@ struct AboutView: View {
             Section("The risk") {
                 UnsecureWarning()
                 Text("Use an unsecured connection only on a network you trust. Never use it on public or shared Wi-Fi. To switch, choose Forget server and code in Settings.")
+            }
+            Section("Links") {
+                Text("A link in a message can be tapped only if it starts with https:// and goes to a site you added in Settings > Approved sites. You see the full address before it opens. SI Push does not check pages for malware.")
             }
             PermissionsSection()
             Section("Your information") {
