@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- The **SI Push** title on the setup screen is centered.
 - Permissions are explained on the setup screen and in About before anything is requested. Only notifications and local network are used; the unused badge permission was removed. A button opens notification settings if they are off.
 - About explains how to set up a secure or an unsecured connection, with the risk.
 - Secure by default: an address typed without a scheme is `https`. `http` is used only when typed.

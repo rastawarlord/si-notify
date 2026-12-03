@@ -114,6 +114,8 @@ struct SetupView: View {
             // The title is in the list so it can grow with large text sizes.
             Text("SI Push")
                 .font(.largeTitle.bold())
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
                 .listRowBackground(Color.clear)
 
