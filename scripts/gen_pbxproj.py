@@ -7,6 +7,11 @@ import sys
 ROOT = sys.argv[1]  # the SuperIntelligentPush project folder
 SOURCES = ["SuperIntelligentPushApp.swift", "Keychain.swift", "APIClient.swift", "Alerts.swift", "ContentView.swift", "AppModel.swift", "HomeView.swift", "SettingsView.swift", "ConnectionBubble.swift", "Accessibility.swift", "Links.swift"]
 BUNDLE_ID = "local.superintelligentpush"
+# (target name, folder under Tests, source files, product type)
+TESTS = [
+    ("SuperIntelligentPushTests", "Unit", ["LogicTests.swift", "AppModelTests.swift"], "com.apple.product-type.bundle.unit-test"),
+    ("SuperIntelligentPushUITests", "UI", ["SIPushUITests.swift"], "com.apple.product-type.bundle.ui-testing"),
+]
 
 
 def oid(name: str) -> str:
@@ -37,8 +42,14 @@ ASSETS_BUILD = oid("buildfile.Assets")
 file_refs = {f: oid("fileref." + f) for f in SOURCES}
 build_files = {f: oid("buildfile." + f) for f in SOURCES}
 
+TESTS_GROUP = oid("group.Tests")
+
 lines = []
 w = lines.append
+
+
+def tid(kind, name):
+    return oid(f"test.{kind}.{name}")
 
 w("// !$*UTF8*$!")
 w("{")
@@ -53,7 +64,16 @@ w("/* Begin PBXBuildFile section */")
 for f in SOURCES:
     w(f"\t\t{build_files[f]} /* {f} in Sources */ = {{isa = PBXBuildFile; fileRef = {file_refs[f]} /* {f} */; }};")
 w(f"\t\t{ASSETS_BUILD} /* Assets.xcassets in Resources */ = {{isa = PBXBuildFile; fileRef = {ASSETS_REF} /* Assets.xcassets */; }};")
+for name, _, files, _ in TESTS:
+    for f in files:
+        w(f"\t\t{tid('build', f)} /* {f} in Sources */ = {{isa = PBXBuildFile; fileRef = {tid('ref', f)} /* {f} */; }};")
 w("/* End PBXBuildFile section */")
+
+w("")
+w("/* Begin PBXContainerItemProxy section */")
+for name, _, _, _ in TESTS:
+    w(f"\t\t{tid('proxy', name)} /* PBXContainerItemProxy */ = {{isa = PBXContainerItemProxy; containerPortal = {PROJ} /* Project object */; proxyType = 1; remoteGlobalIDString = {TARGET}; remoteInfo = SuperIntelligentPush; }};")
+w("/* End PBXContainerItemProxy section */")
 
 w("")
 w("/* Begin PBXFileReference section */")
@@ -61,6 +81,10 @@ for f in SOURCES:
     w(f"\t\t{file_refs[f]} /* {f} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {f}; sourceTree = \"<group>\"; }};")
 w(f"\t\t{PRODUCT} /* SuperIntelligentPush.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SuperIntelligentPush.app; sourceTree = BUILT_PRODUCTS_DIR; }};")
 w(f"\t\t{ASSETS_REF} /* Assets.xcassets */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = \"<group>\"; }};")
+for name, _, files, _ in TESTS:
+    for f in files:
+        w(f"\t\t{tid('ref', f)} /* {f} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {f}; sourceTree = \"<group>\"; }};")
+    w(f"\t\t{tid('product', name)} /* {name}.xctest */ = {{isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = {name}.xctest; sourceTree = BUILT_PRODUCTS_DIR; }};")
 w("/* End PBXFileReference section */")
 
 w("")
@@ -72,6 +96,8 @@ w("\t\t\tfiles = (")
 w("\t\t\t);")
 w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
 w("\t\t};")
+for name, _, _, _ in TESTS:
+    w(f"\t\t{tid('frameworks', name)} /* Frameworks */ = {{isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; }};")
 w("/* End PBXFrameworksBuildPhase section */")
 
 w("")
@@ -80,6 +106,7 @@ w(f"\t\t{MAIN_GROUP} = {{")
 w("\t\t\tisa = PBXGroup;")
 w("\t\t\tchildren = (")
 w(f"\t\t\t\t{SRC_GROUP} /* Sources */,")
+w(f"\t\t\t\t{TESTS_GROUP} /* Tests */,")
 w(f"\t\t\t\t{PRODUCTS_GROUP} /* Products */,")
 w("\t\t\t);")
 w("\t\t\tsourceTree = \"<group>\";")
@@ -102,10 +129,15 @@ w("\t\t\t);")
 w("\t\t\tpath = SuperIntelligentPush;")
 w("\t\t\tsourceTree = \"<group>\";")
 w("\t\t};")
+w(f"\t\t{TESTS_GROUP} /* Tests */ = {{isa = PBXGroup; children = ({', '.join(tid('group', n) for n, _, _, _ in TESTS)}, ); path = Tests; sourceTree = \"<group>\"; }};")
+for name, folder, files, _ in TESTS:
+    w(f"\t\t{tid('group', name)} /* {folder} */ = {{isa = PBXGroup; children = ({', '.join(tid('ref', f) for f in files)}, ); path = {folder}; sourceTree = \"<group>\"; }};")
 w(f"\t\t{PRODUCTS_GROUP} /* Products */ = {{")
 w("\t\t\tisa = PBXGroup;")
 w("\t\t\tchildren = (")
 w(f"\t\t\t\t{PRODUCT} /* SuperIntelligentPush.app */,")
+for name, _, _, _ in TESTS:
+    w(f"\t\t\t\t{tid('product', name)} /* {name}.xctest */,")
 w("\t\t\t);")
 w("\t\t\tname = Products;")
 w("\t\t\tsourceTree = \"<group>\";")
@@ -131,7 +163,15 @@ w("\t\t\tproductName = SuperIntelligentPush;")
 w(f"\t\t\tproductReference = {PRODUCT} /* SuperIntelligentPush.app */;")
 w("\t\t\tproductType = \"com.apple.product-type.application\";")
 w("\t\t};")
+for name, _, _, kind in TESTS:
+    w(f"\t\t{tid('target', name)} /* {name} */ = {{isa = PBXNativeTarget; buildConfigurationList = {tid('cfglist', name)}; buildPhases = ({tid('sources', name)}, {tid('frameworks', name)}, ); buildRules = (); dependencies = ({tid('dependency', name)}, ); name = {name}; productName = {name}; productReference = {tid('product', name)}; productType = \"{kind}\"; }};")
 w("/* End PBXNativeTarget section */")
+
+w("")
+w("/* Begin PBXTargetDependency section */")
+for name, _, _, _ in TESTS:
+    w(f"\t\t{tid('dependency', name)} /* PBXTargetDependency */ = {{isa = PBXTargetDependency; target = {TARGET}; targetProxy = {tid('proxy', name)}; }};")
+w("/* End PBXTargetDependency section */")
 
 w("")
 w("/* Begin PBXProject section */")
@@ -144,6 +184,8 @@ w("\t\t\t\tTargetAttributes = {")
 w(f"\t\t\t\t\t{TARGET} = {{")
 w("\t\t\t\t\t\tCreatedOnToolsVersion = 26.0;")
 w("\t\t\t\t\t};")
+for name, _, _, _ in TESTS:
+    w(f"\t\t\t\t\t{tid('target', name)} = {{CreatedOnToolsVersion = 26.0; TestTargetID = {TARGET}; }};")
 w("\t\t\t\t};")
 w("\t\t\t};")
 w(f"\t\t\tbuildConfigurationList = {PROJ_CFG_LIST} /* Build configuration list for PBXProject \"SuperIntelligentPush\" */;")
@@ -160,6 +202,8 @@ w("\t\t\tprojectDirPath = \"\";")
 w("\t\t\tprojectRoot = \"\";")
 w("\t\t\ttargets = (")
 w(f"\t\t\t\t{TARGET} /* SuperIntelligentPush */,")
+for name, _, _, _ in TESTS:
+    w(f"\t\t\t\t{tid('target', name)} /* {name} */,")
 w("\t\t\t);")
 w("\t\t};")
 w("/* End PBXProject section */")
@@ -187,6 +231,8 @@ for f in SOURCES:
 w("\t\t\t);")
 w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
 w("\t\t};")
+for name, _, files, _ in TESTS:
+    w(f"\t\t{tid('sources', name)} /* Sources */ = {{isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ({', '.join(tid('build', f) for f in files)}, ); runOnlyForDeploymentPostprocessing = 0; }};")
 w("/* End PBXSourcesBuildPhase section */")
 
 common_project = [
@@ -230,10 +276,26 @@ def config(cfg_id, name, settings):
 
 w("")
 w("/* Begin XCBuildConfiguration section */")
-config(PROJ_DEBUG, "Debug", common_project + ["SWIFT_OPTIMIZATION_LEVEL = \"-Onone\";", "DEBUG_INFORMATION_FORMAT = dwarf;", "ONLY_ACTIVE_ARCH = YES;"])
+config(PROJ_DEBUG, "Debug", common_project + ["SWIFT_OPTIMIZATION_LEVEL = \"-Onone\";", "DEBUG_INFORMATION_FORMAT = dwarf;", "ONLY_ACTIVE_ARCH = YES;", "ENABLE_TESTABILITY = YES;"])
 config(PROJ_RELEASE, "Release", common_project + ["SWIFT_COMPILATION_MODE = wholemodule;", "DEBUG_INFORMATION_FORMAT = \"dwarf-with-dsym\";"])
 config(TGT_DEBUG, "Debug", target_common)
 config(TGT_RELEASE, "Release", target_common)
+for name, folder, _, _ in TESTS:
+    settings = [
+        f"PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE_ID}.{folder.lower()}tests;",
+        "PRODUCT_NAME = \"$(TARGET_NAME)\";",
+        "GENERATE_INFOPLIST_FILE = YES;",
+        "CODE_SIGN_STYLE = Automatic;",
+        "SUPPORTED_PLATFORMS = \"iphoneos iphonesimulator\";",
+        "SWIFT_VERSION = 5.0;",
+        "LD_RUNPATH_SEARCH_PATHS = (\"$(inherited)\", \"@executable_path/Frameworks\", \"@loader_path/Frameworks\");",
+    ]
+    if folder == "Unit":
+        settings += ["TEST_HOST = \"$(BUILT_PRODUCTS_DIR)/SuperIntelligentPush.app/SuperIntelligentPush\";", "BUNDLE_LOADER = \"$(TEST_HOST)\";"]
+    else:
+        settings += ["TEST_TARGET_NAME = SuperIntelligentPush;"]
+    config(tid("debug", name), "Debug", settings)
+    config(tid("release", name), "Release", settings)
 w("/* End XCBuildConfiguration section */")
 
 w("")
@@ -256,6 +318,8 @@ w("\t\t\t);")
 w("\t\t\tdefaultConfigurationIsVisible = 0;")
 w("\t\t\tdefaultConfigurationName = Release;")
 w("\t\t};")
+for name, _, _, _ in TESTS:
+    w(f"\t\t{tid('cfglist', name)} = {{isa = XCConfigurationList; buildConfigurations = ({tid('debug', name)}, {tid('release', name)}, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; }};")
 w("/* End XCConfigurationList section */")
 
 w("\t};")
@@ -267,3 +331,37 @@ os.makedirs(out_dir, exist_ok=True)
 with open(os.path.join(out_dir, "project.pbxproj"), "w") as fh:
     fh.write("\n".join(lines) + "\n")
 print("wrote", os.path.join(out_dir, "project.pbxproj"))
+
+
+# A shared scheme, so `xcodebuild test` and Xcode's Product > Test run both test targets.
+def reference(target, name, product):
+    return (f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{target}" '
+            f'BuildableName="{product}" BlueprintName="{name}" ReferencedContainer="container:SuperIntelligentPush.xcodeproj"/>')
+
+
+app_ref = reference(TARGET, "SuperIntelligentPush", "SuperIntelligentPush.app")
+testables = "".join(
+    f'<TestableReference skipped="NO" parallelizable="NO">{reference(tid("target", n), n, n + ".xctest")}</TestableReference>'
+    for n, _, _, _ in TESTS)
+scheme = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="2600" version="1.7">
+  <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+    <BuildActionEntries>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">{app_ref}</BuildActionEntry>
+    </BuildActionEntries>
+  </BuildAction>
+  <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">
+    <Testables>{testables}</Testables>
+  </TestAction>
+  <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB">
+    <BuildableProductRunnable runnableDebuggingMode="0">{app_ref}</BuildableProductRunnable>
+  </LaunchAction>
+  <ProfileAction buildConfiguration="Release"/>
+  <AnalyzeAction buildConfiguration="Debug"/>
+  <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
+</Scheme>
+"""
+scheme_dir = os.path.join(out_dir, "xcshareddata", "xcschemes")
+os.makedirs(scheme_dir, exist_ok=True)
+with open(os.path.join(scheme_dir, "SuperIntelligentPush.xcscheme"), "w") as fh:
+    fh.write(scheme)

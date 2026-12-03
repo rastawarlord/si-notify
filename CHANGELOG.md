@@ -2,6 +2,9 @@
 
 ## 2026-12-03
 
+- An address that can't be used in **Change address** now shows an alert. The message used to appear below the bottom of the screen.
+- Tests: unit and UI tests for the app, and `python3 scripts/test.py` to run everything on a separate simulator.
+- Scrolling Home no longer runs the title under the clock and Dynamic Island.
 - A rejected pairing code pauses automatic checks. A blocked address shows when it can try again and how to lift the block sooner.
 - Settings > Server > **Change address** edits the address and keeps the pairing code.
 - A failed secure connection now says it is a TLS error and what to do.

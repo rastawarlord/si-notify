@@ -79,6 +79,13 @@ struct HomeView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        // The bar here is empty, so iOS draws nothing behind it. This fills it, and the status bar,
+        // so scrolled content doesn't run under the clock.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear
+                .frame(height: 0)
+                .background(Color(uiColor: .systemGroupedBackground))
+        }
         .refreshable { await model.refresh() }
     }
 

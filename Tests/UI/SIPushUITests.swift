@@ -1,0 +1,328 @@
+import XCTest
+
+// Drives the app on the test simulator against throwaway servers.
+// scripts/test.py starts the servers and passes their addresses; without them these tests are skipped,
+// so running tests from Xcode never touches a real server or your own settings.
+final class SIPushUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private var server = ""
+    private var lockServer = ""
+    private var pairCode = ""
+    private var token = ""
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    override func setUpWithError() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let main = env["SI_TEST_URL"], let lock = env["SI_TEST_LOCK_URL"],
+              let code = env["SI_TEST_PAIR"], let notify = env["SI_TEST_TOKEN"] else {
+            throw XCTSkip("Run these with: python3 scripts/test.py")
+        }
+        (server, lockServer, pairCode, token) = (main, lock, code, notify)
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launch()
+        forgetServerIfSet()
+    }
+
+    // MARK: Setup and connection security
+
+    func testSetupScreenExplainsAndChecksInput() {
+        XCTAssertTrue(app.staticTexts["SI Push"].exists)
+        XCTAssertTrue(app.buttons["Secure (https)"].isSelected, "secure by default")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["Enter a server address that uses http or https."].waitForExistence(timeout: 5))
+        type("example.com", into: app.textFields["Server address"])
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["Enter the pairing code."].waitForExistence(timeout: 5))
+        scrollTo(containing("Notifications: asked only when"))
+        scrollTo(containing("Local network: asked only if"))
+    }
+
+    func testUnsecureConnectionNeedsConnectAnyway() {
+        fillSetup(server, code: pairCode)
+        XCTAssertTrue(app.buttons["Unsecured (http)"].isSelected, "a typed http:// moves the choice")
+        XCTAssertTrue(containing("not secure and can't be trusted").exists)
+        app.buttons["Save"].tap()
+        let alert = app.alerts["Unsecure connection"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(app.textFields["Server address"].exists)
+        app.buttons["Save"].tap()
+        alert.buttons["Connect anyway"].tap()
+        dismissSavePassword()
+        XCTAssertTrue(app.staticTexts["SI Notifications"].waitForExistence(timeout: 10))
+        scrollTo(app.staticTexts["Connected"])
+        XCTAssertTrue(containing("Not secure. This connection can't be trusted.").exists)
+    }
+
+    // MARK: Home and Messages
+
+    func testBubblesUnreadBoxAndAcknowledge() throws {
+        try post("/api/notify", ["title": "Bubble check", "body": "all passed", "source": "Mac - Tester", "status": "waiting"])
+        connect()
+        XCTAssertTrue(containing("Mac - Tester").waitForExistence(timeout: 10))
+        XCTAssertTrue(containing("Waiting").exists)
+        let unread = app.buttons.matching(NSPredicate(format: "label CONTAINS 'unread'")).firstMatch
+        unread.tap()
+        XCTAssertTrue(app.navigationBars["Messages"].waitForExistence(timeout: 5), "the unread box opens Messages")
+        XCTAssertTrue(app.staticTexts["Bubble check"].waitForExistence(timeout: 5))
+        let all = app.buttons["Acknowledge all"]
+        XCTAssertTrue(all.isEnabled)
+        all.tap()
+        wait(for: all, toSatisfy: "enabled == false")
+    }
+
+    func testSwipeAcknowledgesOneMessage() throws {
+        connect()
+        openTab("Messages")
+        let all = app.buttons["Acknowledge all"]
+        if all.waitForExistence(timeout: 5), all.isEnabled { all.tap(); wait(for: all, toSatisfy: "enabled == false") }
+        try post("/api/notify", ["title": "Swipe me"])
+        pullToRefresh()
+        let title = app.staticTexts["Swipe me"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        title.swipeLeft()
+        let acknowledge = app.buttons["Acknowledge"]
+        if acknowledge.waitForExistence(timeout: 3) { acknowledge.tap() }
+        wait(for: all, toSatisfy: "enabled == false")
+    }
+
+    func testLinkInAMessageOpensStraightAway() throws {
+        try post("/api/notify", ["title": "Link check", "body": "\(server)/api/health"])
+        connect()
+        openTab("Messages")
+        let link = app.links.matching(NSPredicate(format: "label CONTAINS '/api/health'")).firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        link.tap()
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "no approval step before opening")
+        app.activate()
+    }
+
+    func testScrolledHomeStaysClearOfTheClock() throws {
+        for number in 1...6 { try post("/api/status", ["source": "Linux - Tool \(number)"]) }
+        connect()
+        XCTAssertTrue(containing("Linux - Tool 6").waitForExistence(timeout: 10))
+        // A short drag puts the title where the clock is.
+        drag(from: 0.7, to: 0.6)
+        sleep(2)
+        // Between the clock and the battery, above the title's own area, nothing but background may show.
+        XCTAssertTrue(isPlain(XCUIScreen.main.screenshot().image, x: 0.28...0.72, y: 0.045...0.066))
+    }
+
+    // MARK: Settings
+
+    func testChangingTheAddressAndTheConnectionKind() {
+        connect()
+        openTab("Settings")
+        let change = app.buttons["Change address"]
+        scrollTo(change)
+
+        let other = server.replacingOccurrences(of: "127.0.0.1", with: "localhost")
+        change.tap()
+        replaceAddress(with: "ftp://example.com")
+        let refused = app.alerts["Address not changed"]
+        XCTAssertTrue(refused.waitForExistence(timeout: 5), "an address that can't be used is refused where you see it")
+        refused.buttons["OK"].tap()
+
+        change.tap()
+        replaceAddress(with: other)
+        let alert = app.alerts["Unsecure connection"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Connect anyway"].tap()
+        openTab("Settings")
+        XCTAssertTrue(containing(other).waitForExistence(timeout: 10))
+
+        // Switching to https keeps the address and needs no warning.
+        scrollTo(app.buttons["Secure (https)"])
+        app.buttons["Secure (https)"].tap()
+        openTab("Settings")
+        let secured = other.replacingOccurrences(of: "http://", with: "https://")
+        XCTAssertTrue(containing(secured).waitForExistence(timeout: 10))
+        XCTAssertFalse(alert.exists)
+
+        // Back to http asks first, and Cancel keeps https.
+        scrollTo(app.buttons["Unsecured (http)"])
+        app.buttons["Unsecured (http)"].tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(containing(secured).exists)
+
+        // That https address is not really https, and the app says so.
+        let home = app.tabBars.buttons["Home"]
+        for _ in 0..<4 where !home.isSelected { home.tap() }
+        scrollTo(containing("TLS error"))
+    }
+
+    func testAboutDisplayAndOfflineChoices() {
+        connect()
+        openTab("Settings")
+        app.buttons["Display & Accessibility"].tap()
+        for name in ["Text size", "Font", "Appearance", "Accent color"] { scrollTo(containing(name)) }
+        for name in ["Bold text", "High contrast text", "Symbols on status dots", "Color-blind friendly colors", "Reduce motion"] {
+            scrollTo(app.switches[name])
+        }
+        scrollTo(app.buttons["Reset to defaults"])
+        app.buttons["Reset to defaults"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let offline = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Show offline after'")).firstMatch
+        offline.tap()
+        app.buttons["1 hour"].tap()
+        XCTAssertTrue(containing("1 hour").waitForExistence(timeout: 5))
+
+        scrollTo(app.buttons["About"])
+        app.buttons["About"].tap()
+        for text in ["Unsecured connection", "npm run unlock", "si_push.py snippet mcp",
+                     "Links in messages open when you tap them", "There are no ads"] {
+            scrollTo(containing(text))
+        }
+    }
+
+    func testSendTestAlert() {
+        connect()
+        openTab("Settings")
+        let send = app.buttons["Send test alert"]
+        scrollTo(send)
+        send.tap()
+        let allow = springboard.buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        XCTAssertTrue(containing("Test alert sent").waitForExistence(timeout: 10))
+    }
+
+    // MARK: Pairing code limit
+
+    func testWrongCodePausesThenBlocks() {
+        fillSetup(lockServer, code: "wrong-code")
+        app.buttons["Save"].tap()
+        app.alerts["Unsecure connection"].buttons["Connect anyway"].tap()
+        dismissSavePassword()
+        let paused = containing("Automatic checks are paused. Pull down")
+        XCTAssertTrue(app.staticTexts["SI Notifications"].waitForExistence(timeout: 10))
+        scrollTo(paused)
+        let blocked = containing("Too many wrong pairing codes")
+        for _ in 0..<7 where !blocked.exists {
+            pullToRefresh()
+            _ = blocked.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(blocked.exists)
+        scrollTo(containing("run npm run unlock"))
+    }
+
+    // MARK: Helpers
+
+    // On a simulator's first launch a tab tap can be ignored, so check the screen changed.
+    private func openTab(_ name: String) {
+        let tab = app.tabBars.buttons[name]
+        XCTAssertTrue(tab.waitForExistence(timeout: 10))
+        for _ in 0..<4 {
+            tab.tap()
+            if app.navigationBars[name].waitForExistence(timeout: 3) { return }
+        }
+        XCTFail("the \(name) tab did not open")
+    }
+
+    private func containing(_ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
+    }
+
+    private func type(_ text: String, into field: XCUIElement) {
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(text)
+    }
+
+    private func fillSetup(_ address: String, code: String) {
+        type(address, into: app.textFields["Server address"])
+        type(code, into: app.secureTextFields["Pairing code"])
+    }
+
+    private func connect() {
+        fillSetup(server, code: pairCode)
+        app.buttons["Save"].tap()
+        app.alerts["Unsecure connection"].buttons["Connect anyway"].tap()
+        dismissSavePassword()
+        XCTAssertTrue(app.staticTexts["SI Notifications"].waitForExistence(timeout: 10))
+    }
+
+    private func replaceAddress(with text: String) {
+        let field = app.alerts["Server address"].textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        let old = (field.value as? String) ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count + 5) + text)
+        app.alerts["Server address"].buttons["Save"].tap()
+    }
+
+    private func dismissSavePassword() {
+        for candidate in [app.buttons["Not Now"], springboard.buttons["Not Now"]] where candidate.waitForExistence(timeout: 3) {
+            candidate.tap()
+            return
+        }
+    }
+
+    private func forgetServerIfSet() {
+        guard app.tabBars.buttons["Settings"].waitForExistence(timeout: 3) else { return }
+        openTab("Settings")
+        let forget = app.buttons["Forget server and code"]
+        scrollTo(forget)
+        forget.tap()
+        XCTAssertTrue(app.textFields["Server address"].waitForExistence(timeout: 5))
+    }
+
+    private func drag(from start: CGFloat, to end: CGFloat) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)),
+                   withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    private func pullToRefresh() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+    }
+
+    // Scrolls down until the element is on screen.
+    private func scrollTo(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        _ = element.waitForExistence(timeout: 2)
+        for _ in 0..<12 where !(element.exists && element.isHittable) { drag(from: 0.7, to: 0.4) }
+        XCTAssertTrue(element.exists, "not found: \(element)", file: file, line: line)
+    }
+
+    private func wait(for element: XCUIElement, toSatisfy condition: String) {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: condition), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 15), .completed, condition)
+    }
+
+    private func post(_ path: String, _ fields: [String: String]) throws {
+        var request = URLRequest(url: try XCTUnwrap(URL(string: server + path)))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.setValue(token, forHTTPHeaderField: "x-notify-token")
+        request.httpBody = try JSONSerialization.data(withJSONObject: fields)
+        let done = expectation(description: path)
+        var status = 0
+        URLSession.shared.dataTask(with: request) { _, response, _ in
+            status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            done.fulfill()
+        }.resume()
+        wait(for: [done], timeout: 10)
+        XCTAssertEqual(status, 200)
+    }
+
+    // True if the part of the picture (given as fractions of its size) is a single color.
+    private func isPlain(_ image: UIImage, x: ClosedRange<CGFloat>, y: ClosedRange<CGFloat>) -> Bool {
+        guard let whole = image.cgImage else { return false }
+        let area = CGRect(x: x.lowerBound * CGFloat(whole.width), y: y.lowerBound * CGFloat(whole.height),
+                          width: (x.upperBound - x.lowerBound) * CGFloat(whole.width),
+                          height: (y.upperBound - y.lowerBound) * CGFloat(whole.height)).integral
+        guard let part = whole.cropping(to: area) else { return false }
+        var pixels = [UInt8](repeating: 0, count: part.width * part.height * 4)
+        guard let context = CGContext(data: &pixels, width: part.width, height: part.height, bitsPerComponent: 8,
+                                      bytesPerRow: part.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        context.draw(part, in: CGRect(x: 0, y: 0, width: part.width, height: part.height))
+        return stride(from: 0, to: pixels.count, by: 4).allSatisfy { i in
+            (0..<3).allSatisfy { abs(Int(pixels[i + $0]) - Int(pixels[$0])) < 12 }
+        }
+    }
+}

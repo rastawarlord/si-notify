@@ -25,7 +25,7 @@ struct SettingsView: View {
     @State private var unsecureURL: URL?  // An http address waiting for "Connect anyway".
     @State private var editingAddress = false
     @State private var newAddress = ""
-    @State private var addressError = ""
+    @State private var addressRefused = false
 
     @AppStorage(OfflineAfter.key) private var offlineAfter = OfflineAfter.standard
     @State private var alertStatus = ""
@@ -86,17 +86,12 @@ struct SettingsView: View {
                 LabeledContent("Address", value: settings.serverURL.absoluteString)
                 Button("Change address") {
                     newAddress = settings.serverURL.absoluteString
-                    addressError = ""
                     editingAddress = true
                 }
                 SecurityNotice(url: settings.serverURL)
                 Button("Forget server and code", role: .destructive, action: onSignOut)
             } header: {
                 Text("Server")
-            } footer: {
-                if !addressError.isEmpty {
-                    Text(addressError).foregroundStyle(.red)
-                }
             }
         }
         .navigationTitle("Settings")
@@ -110,12 +105,18 @@ struct SettingsView: View {
                     // Let this alert close before a second one can open.
                     Task { use(url) }
                 } else {
-                    addressError = "Enter a server address that uses http or https."
+                    Task { addressRefused = true }
                 }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Your pairing code is kept and sent to this address.")
+        }
+        // An alert, so it is seen: text under the Server section would be below the screen.
+        .alert("Address not changed", isPresented: $addressRefused) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Enter a server address that uses http or https.")
         }
         .alert("Unsecure connection", isPresented: Binding(
             get: { unsecureURL != nil },
