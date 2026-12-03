@@ -47,13 +47,9 @@ struct Settings {
     var serverURL: URL
     var pairCode: String
 
-    // Demo mode needs no server: it is marked by a demo:// address.
-    static let demo = Settings(serverURL: URL(string: "demo://local")!, pairCode: "")
-    var isDemo: Bool { serverURL.scheme == "demo" }
-
     static func load() -> Settings? {
         guard let raw = Keychain.load(account: "serverURL"),
-              let url = URL(string: raw),
+              let url = URL(string: raw), url.scheme == "https",
               let code = Keychain.load(account: "pairCode") else { return nil }
         return Settings(serverURL: url, pairCode: code)
     }

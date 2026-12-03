@@ -101,17 +101,6 @@ struct SetupView: View {
             if !error.isEmpty {
                 Text(error).foregroundStyle(.red)
             }
-
-            Section {
-                Button("Try the demo") {
-                    Task {
-                        await DemoStore.shared.reset()
-                        onSave(.demo)
-                    }
-                }
-            } footer: {
-                Text("Shows sample messages. No server needed.")
-            }
         }
     }
 }

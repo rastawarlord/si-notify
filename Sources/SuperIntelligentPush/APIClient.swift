@@ -62,7 +62,6 @@ struct APIClient {
     let settings: Settings
 
     func fetchMessages() async throws -> MessagesResponse {
-        if settings.isDemo { return await DemoStore.shared.fetch() }
         var request = URLRequest(url: settings.serverURL.appendingPathComponent("api/messages"))
         request.timeoutInterval = 15
         request.setValue(settings.pairCode, forHTTPHeaderField: "x-pair-code")
@@ -72,7 +71,6 @@ struct APIClient {
     }
 
     func acknowledge(ids: [String] = [], all: Bool = false) async throws {
-        if settings.isDemo { return await DemoStore.shared.acknowledge(ids: ids, all: all) }
         var request = URLRequest(url: settings.serverURL.appendingPathComponent("api/messages/ack"))
         request.httpMethod = "POST"
         request.timeoutInterval = 15
@@ -87,43 +85,5 @@ struct APIClient {
     private func check(_ response: URLResponse) throws {
         guard let http = response as? HTTPURLResponse else { throw APIError.http(-1) }
         guard (200..<300).contains(http.statusCode) else { throw APIError.http(http.statusCode) }
-    }
-}
-
-// Sample messages for demo mode. Kept in memory only, so they reset when the app restarts.
-actor DemoStore {
-    static let shared = DemoStore()
-    private var messages = DemoStore.samples
-
-    private static func ago(minutes: Int) -> String {
-        ISO8601DateFormatter().string(from: Date(timeIntervalSinceNow: TimeInterval(-60 * minutes)))
-    }
-
-    private static var samples: [ServerMessage] { [
-        ServerMessage(id: "demo-1", title: "Build finished", body: "The app built with no errors.", createdAt: ago(minutes: 20), acked: false),
-        ServerMessage(id: "demo-2", title: "Tests passed", body: "All checks completed successfully.", createdAt: ago(minutes: 55), acked: false),
-        ServerMessage(id: "demo-3", title: "Backup complete", body: "Your project folder was backed up.", createdAt: ago(minutes: 26 * 60), acked: true),
-    ] }
-
-    private static var sampleConnections: [Connection] {
-        [
-            Connection(name: "Code Helper", status: "working", lastSeen: ago(minutes: 1)),
-            Connection(name: "Research Agent", status: "waiting", lastSeen: ago(minutes: 4)),
-            Connection(name: "Test Runner", status: "error", lastSeen: ago(minutes: 8)),
-            Connection(name: "Backup Bot", status: "ok", lastSeen: ago(minutes: 26 * 60)),
-        ]
-    }
-
-    func reset() { messages = Self.samples }
-
-    func fetch() -> MessagesResponse {
-        MessagesResponse(ok: true, unacked: messages.filter { !$0.acked }.count, messages: messages, connections: Self.sampleConnections)
-    }
-
-    func acknowledge(ids: [String], all: Bool) {
-        messages = messages.map { m in
-            guard all || ids.contains(m.id) else { return m }
-            return ServerMessage(id: m.id, title: m.title, body: m.body, createdAt: m.createdAt, acked: true)
-        }
     }
 }

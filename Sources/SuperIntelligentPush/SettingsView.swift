@@ -59,8 +59,8 @@ struct SettingsView: View {
                 Text(alertStatus)
             }
             Section("Server") {
-                LabeledContent("Address", value: settings.isDemo ? "Demo mode" : (settings.serverURL.host ?? ""))
-                Button(settings.isDemo ? "Exit demo" : "Forget server and code", role: .destructive, action: onSignOut)
+                LabeledContent("Address", value: settings.serverURL.host ?? "")
+                Button("Forget server and code", role: .destructive, action: onSignOut)
             }
         }
         .navigationTitle("Settings")

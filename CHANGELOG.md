@@ -2,10 +2,12 @@
 
 ## 2026-12-03
 
+- The Home screen title is now **SI Notifications**.
+- Removed demo mode. The app now works only with a real server.
 - Phase 1 app: pairing screen, Keychain storage, message list, acknowledge, local test alert.
 - Renamed from the old working name to Super Intelligent Push (project, target, bundle ID `local.superintelligentpush`).
 - On screen the name is **SI Push**. Folders and code keep the full name.
-- Demo mode with sample messages and connections.
+- Demo mode with sample messages and connections (removed later the same day).
 - Fixed: test alerts never appeared because notification permission was not requested.
 - Readable message dates and a new app icon.
 - Tabs: Home, Messages, Settings. Dark mode by default, with a black launch screen.

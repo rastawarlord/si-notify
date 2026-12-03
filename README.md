@@ -13,7 +13,6 @@ Native companion to the super-intelligent-push server (`~/Documents/super-intell
 - Settings > Display & Accessibility: text size, font style, bold, appearance, accent color, high contrast, status symbols, color-blind colors, reduce motion. See `Accessibility.swift`.
 - The launch screen is black (`Info.plist` and the `LaunchBackground` color), so there is no white flash before dark mode.
 - On screen the app is called **SI Push**. Folders, code and the bundle ID keep the full "Super Intelligent" name.
-- Demo mode (**Try the demo** on the setup screen): sample messages in memory, no server needed.
 - Not yet: APNs (needs the paid Apple Developer Program), silent clears across devices, Watch app.
 - Real task alerts still come from the web push app (Home Screen icon) until APNs is set up.
 

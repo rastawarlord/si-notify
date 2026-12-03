@@ -49,19 +49,17 @@ struct HomeView: View {
                 }
             }
         }
-        .navigationTitle("Home")
+        .navigationTitle("SI Notifications")
         .refreshable { await model.refresh() }
     }
 
     private var statusText: String {
         if !model.error.isEmpty { return model.error }
-        if model.settings.isDemo { return "Demo mode" }
         return model.lastUpdated == nil ? "Connecting…" : "Connected"
     }
 
     private var statusColor: Color {
         if !model.error.isEmpty { return .red }
-        if model.settings.isDemo { return .blue }
         return model.lastUpdated == nil ? .gray : .green
     }
 }
