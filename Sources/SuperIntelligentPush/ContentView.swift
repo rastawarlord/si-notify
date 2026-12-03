@@ -32,6 +32,9 @@ struct MainTabs: View {
     var onChange: (Settings) -> Void
     var onSignOut: () -> Void
     @State private var model: AppModel
+    @State private var tab = Tab.home
+
+    private enum Tab { case home, messages, settings }
 
     init(settings: Settings, onChange: @escaping (Settings) -> Void, onSignOut: @escaping () -> Void) {
         self.onChange = onChange
@@ -40,14 +43,17 @@ struct MainTabs: View {
     }
 
     var body: some View {
-        TabView {
-            NavigationStack { HomeView(model: model) }
+        TabView(selection: $tab) {
+            NavigationStack { HomeView(model: model, onShowMessages: { tab = .messages }) }
                 .tabItem { Label("Home", systemImage: "house") }
+                .tag(Tab.home)
             NavigationStack { MessagesView(model: model) }
                 .tabItem { Label("Messages", systemImage: "tray") }
                 .badge(model.unacked)
+                .tag(Tab.messages)
             NavigationStack { SettingsView(settings: model.settings, onChange: onChange, onSignOut: onSignOut) }
                 .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(Tab.settings)
         }
         .task {
             // Poll while the app is open.

@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- Tapping the unread box on Home opens Messages.
 - Removed Approved sites. Every link in a message can be tapped and opens straight away: web, email, phone and other protocols.
 - A **Secure (https) / Unsecured (http)** choice on setup and in Settings. Switching in Settings keeps the address and pairing code.
 - Links in messages can be tapped only for `https` addresses on sites added in Settings > **Approved sites**, and show the full address before opening. IP addresses, look-alike (non-ASCII) names, embedded user names and other ports stay off.

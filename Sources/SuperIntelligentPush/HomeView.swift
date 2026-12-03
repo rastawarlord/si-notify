@@ -3,6 +3,7 @@ import SwiftUI
 // Home tab: unread count, connection bubbles and server status.
 struct HomeView: View {
     let model: AppModel
+    var onShowMessages: () -> Void
     @AppStorage(OfflineAfter.key) private var offlineAfter = OfflineAfter.standard
     @AppStorage(Pref.reduceMotion) private var reduceMotion = false
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -20,16 +21,22 @@ struct HomeView: View {
                 .accessibilityAddTraits(.isHeader)
 
             Section {
-                VStack(spacing: 4) {
-                    Text("\(model.unacked)")
-                        .font(.system(size: countSize, weight: .bold))
-                        .foregroundStyle(model.unacked > 0 ? Color.orange : Color.secondary)
-                        .minimumScaleFactor(0.5)
-                    Text("unread").font(.title3).detailText()
+                // The whole box opens Messages.
+                Button(action: onShowMessages) {
+                    VStack(spacing: 4) {
+                        Text("\(model.unacked)")
+                            .font(.system(size: countSize, weight: .bold))
+                            .foregroundStyle(model.unacked > 0 ? Color.orange : Color.secondary)
+                            .minimumScaleFactor(0.5)
+                        Text("unread").font(.title3).detailText()
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 4)
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
+                .accessibilityHint("Opens Messages")
             }
             Section("Connections") {
                 if model.connections.isEmpty {
