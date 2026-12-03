@@ -59,6 +59,19 @@ enum APIError: LocalizedError {
     }
 }
 
+// What went wrong, in words that point at the fix.
+func connectionProblem(_ error: Error) -> String {
+    switch (error as? URLError)?.code {
+    case .secureConnectionFailed:
+        return "Secure connection failed (TLS error). This address didn't answer with https."
+    case .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot,
+         .serverCertificateNotYetValid:
+        return "The server's https certificate isn't trusted."
+    default:
+        return error.localizedDescription
+    }
+}
+
 // Talks to the super-intelligent-push server. Phase 1 uses the pairing code; device secrets come with APNs.
 struct APIClient {
     let settings: Settings

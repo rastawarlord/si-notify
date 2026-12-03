@@ -2,6 +2,9 @@
 
 ## 2026-12-03
 
+- Settings > Server > **Change address** edits the address and keeps the pairing code.
+- A failed secure connection now says it is a TLS error and what to do.
+- About explains how AI tools connect.
 - Tapping the unread box on Home opens Messages.
 - Removed Approved sites. Every link in a message can be tapped and opens straight away: web, email, phone and other protocols.
 - A **Secure (https) / Unsecured (http)** choice on setup and in Settings. Switching in Settings keeps the address and pairing code.

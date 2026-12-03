@@ -61,7 +61,7 @@ struct HomeView: View {
                     Image(systemName: "circle.fill").font(.caption).foregroundStyle(statusColor)
                 }
                 if !model.error.isEmpty && !isUnsecure(model.settings.serverURL) {
-                    Text("If your server uses http, choose Unsecured under Server in Settings.")
+                    Text("Under Server in Settings, enter your server's https address, or choose Unsecured if it only uses http.")
                         .font(.footnote)
                         .detailText()
                 }

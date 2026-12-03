@@ -25,7 +25,7 @@ final class AppModel {
             error = ""
             lastUpdated = Date()
         } catch {
-            self.error = error.localizedDescription
+            self.error = connectionProblem(error)
         }
     }
 
@@ -35,7 +35,7 @@ final class AppModel {
                 try await APIClient(settings: settings).acknowledge(ids: ids, all: all)
                 await refresh()
             } catch {
-                self.error = error.localizedDescription
+                self.error = connectionProblem(error)
             }
         }
     }

@@ -22,7 +22,10 @@ struct SettingsView: View {
     var onChange: (Settings) -> Void
     var onSignOut: () -> Void
 
-    @State private var confirmUnsecure = false
+    @State private var unsecureURL: URL?  // An http address waiting for "Connect anyway".
+    @State private var editingAddress = false
+    @State private var newAddress = ""
+    @State private var addressError = ""
 
     @AppStorage(OfflineAfter.key) private var offlineAfter = OfflineAfter.standard
     @State private var alertStatus = ""
@@ -75,30 +78,64 @@ struct SettingsView: View {
                     Label("About", systemImage: "info.circle")
                 }
             }
-            Section("Server") {
+            Section {
                 SchemePicker(scheme: Binding(
                     get: { settings.serverURL.scheme?.lowercased() ?? "https" },
-                    set: { chosen in
-                        if chosen == "http" { confirmUnsecure = true } else { use(chosen) }
-                    }
+                    set: { use(withScheme($0, settings.serverURL)) }
                 ))
                 LabeledContent("Address", value: settings.serverURL.absoluteString)
+                Button("Change address") {
+                    newAddress = settings.serverURL.absoluteString
+                    addressError = ""
+                    editingAddress = true
+                }
                 SecurityNotice(url: settings.serverURL)
                 Button("Forget server and code", role: .destructive, action: onSignOut)
+            } header: {
+                Text("Server")
+            } footer: {
+                if !addressError.isEmpty {
+                    Text(addressError).foregroundStyle(.red)
+                }
             }
         }
         .navigationTitle("Settings")
-        .alert("Unsecure connection", isPresented: $confirmUnsecure) {
-            Button("Connect anyway", role: .destructive) { use("http") }
+        .alert("Server address", isPresented: $editingAddress) {
+            TextField("Server address", text: $newAddress)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Save") {
+                if let url = serverAddress(newAddress) {
+                    // Let this alert close before a second one can open.
+                    Task { use(url) }
+                } else {
+                    addressError = "Enter a server address that uses http or https."
+                }
+            }
             Button("Cancel", role: .cancel) {}
         } message: {
+            Text("Your pairing code is kept and sent to this address.")
+        }
+        .alert("Unsecure connection", isPresented: Binding(
+            get: { unsecureURL != nil },
+            set: { if !$0 { unsecureURL = nil } }
+        ), presenting: unsecureURL) { url in
+            Button("Connect anyway", role: .destructive) { save(url) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
             Text(UnsecureWarning.message)
         }
     }
 
-    // Switches between https and http, keeping the address and pairing code.
-    private func use(_ scheme: String) {
-        onChange(Settings(serverURL: withScheme(scheme, settings.serverURL), pairCode: settings.pairCode))
+    // A new address or scheme. http asks first.
+    private func use(_ url: URL) {
+        guard url != settings.serverURL else { return }
+        if isUnsecure(url) { unsecureURL = url } else { save(url) }
+    }
+
+    private func save(_ url: URL) {
+        onChange(Settings(serverURL: url, pairCode: settings.pairCode))
     }
 }
 
@@ -138,7 +175,12 @@ struct AboutView: View {
             }
             Section("The risk") {
                 UnsecureWarning()
-                Text("Use an unsecured connection only on a network you trust. Never use it on public or shared Wi-Fi. To switch between https and http, use Connection under Server in Settings.")
+                Text("Use an unsecured connection only on a network you trust. Never use it on public or shared Wi-Fi. To switch between https and http, or to change the address, use Server in Settings.")
+            }
+            Section("Connect your AI tools") {
+                Text("Tools report to your push server. It includes a sender for AI assistants, agents and scripts on Mac, Windows and Linux. In the server folder, this prints the setup for apps that accept MCP servers:")
+                command("python3 sender/si_push.py snippet mcp")
+                Text("The server's README lists the other tools and how to send with a web request.")
             }
             Section("Links") {
                 Text("Links in messages open when you tap them, from any sender and with any protocol. SI Push does not check them.")
