@@ -19,7 +19,10 @@ enum Appearance: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     let settings: Settings
+    var onChange: (Settings) -> Void
     var onSignOut: () -> Void
+
+    @State private var confirmUnsecure = false
 
     @AppStorage(OfflineAfter.key) private var offlineAfter = OfflineAfter.standard
     @State private var alertStatus = ""
@@ -34,15 +37,6 @@ struct SettingsView: View {
                 } label: {
                     Label("Display & Accessibility", systemImage: "textformat.size")
                 }
-            }
-            Section {
-                NavigationLink {
-                    ApprovedSitesView()
-                } label: {
-                    Label("Approved sites", systemImage: "link")
-                }
-            } footer: {
-                Text("Links in messages can be tapped only for sites you add here.")
             }
             Section {
                 Picker("Show offline after", selection: $offlineAfter) {
@@ -82,12 +76,29 @@ struct SettingsView: View {
                 }
             }
             Section("Server") {
+                SchemePicker(scheme: Binding(
+                    get: { settings.serverURL.scheme?.lowercased() ?? "https" },
+                    set: { chosen in
+                        if chosen == "http" { confirmUnsecure = true } else { use(chosen) }
+                    }
+                ))
                 LabeledContent("Address", value: settings.serverURL.absoluteString)
                 SecurityNotice(url: settings.serverURL)
                 Button("Forget server and code", role: .destructive, action: onSignOut)
             }
         }
         .navigationTitle("Settings")
+        .alert("Unsecure connection", isPresented: $confirmUnsecure) {
+            Button("Connect anyway", role: .destructive) { use("http") }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(UnsecureWarning.message)
+        }
+    }
+
+    // Switches between https and http, keeping the address and pairing code.
+    private func use(_ scheme: String) {
+        onChange(Settings(serverURL: withScheme(scheme, settings.serverURL), pairCode: settings.pairCode))
     }
 }
 
@@ -120,17 +131,17 @@ struct AboutView: View {
             Section {
                 Text("1. Start the server with home network access:")
                 command("npm run start:lan")
-                Text("2. Enter http:// followed by the address the server prints, for example http://192.168.1.20:8787, and your pairing code.")
+                Text("2. Choose Unsecured (http), then enter the address the server prints, for example 192.168.1.20:8787, and your pairing code.")
                 Text("3. Choose Connect anyway.")
             } header: {
                 Label("Unsecured connection", systemImage: "lock.open.fill")
             }
             Section("The risk") {
                 UnsecureWarning()
-                Text("Use an unsecured connection only on a network you trust. Never use it on public or shared Wi-Fi. To switch, choose Forget server and code in Settings.")
+                Text("Use an unsecured connection only on a network you trust. Never use it on public or shared Wi-Fi. To switch between https and http, use Connection under Server in Settings.")
             }
             Section("Links") {
-                Text("A link in a message can be tapped only if it starts with https:// and goes to a site you added in Settings > Approved sites. You see the full address before it opens. SI Push does not check pages for malware.")
+                Text("Links in messages open when you tap them, from any sender and with any protocol. SI Push does not check them.")
             }
             PermissionsSection()
             Section("Your information") {

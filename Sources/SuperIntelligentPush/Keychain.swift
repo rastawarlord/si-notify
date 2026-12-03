@@ -43,15 +43,22 @@ enum Keychain {
 }
 
 // Turns what the user typed into a server address. http and https are both accepted.
-// Without a scheme the address is https: http is used only when the user types it.
-func serverAddress(_ text: String) -> URL? {
+// An address typed without a scheme gets the chosen one (https unless the user picks http).
+func serverAddress(_ text: String, defaultScheme: String = "https") -> URL? {
     let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     if typed.isEmpty { return nil }
-    let full = typed.contains("://") ? typed : "https://" + typed
+    let full = typed.contains("://") ? typed : defaultScheme + "://" + typed
     guard let url = URL(string: full), let scheme = url.scheme?.lowercased(),
           scheme == "http" || scheme == "https",
           let host = url.host, !host.isEmpty else { return nil }
     return url
+}
+
+// The same address with another scheme.
+func withScheme(_ scheme: String, _ url: URL) -> URL {
+    var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+    parts?.scheme = scheme
+    return parts?.url ?? url
 }
 
 // Anything but https can be read or changed by others on the way.

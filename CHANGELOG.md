@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+- Removed Approved sites. Every link in a message can be tapped and opens straight away: web, email, phone and other protocols.
+- A **Secure (https) / Unsecured (http)** choice on setup and in Settings. Switching in Settings keeps the address and pairing code.
 - Links in messages can be tapped only for `https` addresses on sites added in Settings > **Approved sites**, and show the full address before opening. IP addresses, look-alike (non-ASCII) names, embedded user names and other ports stay off.
 - The **SI Push** title on the setup screen is centered.
 - Permissions are explained on the setup screen and in About before anything is requested. Only notifications and local network are used; the unused badge permission was removed. A button opens notification settings if they are off.

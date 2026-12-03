@@ -6,10 +6,14 @@ struct ContentView: View {
     var body: some View {
         Group {
             if let settings {
-                MainTabs(settings: settings) {
+                MainTabs(settings: settings, onChange: { newSettings in
+                    newSettings.save()
+                    self.settings = newSettings
+                }, onSignOut: {
                     Settings.clear()
                     self.settings = nil
-                }
+                })
+                .id(settings.serverURL)  // A new address starts fresh.
             } else {
                 NavigationStack {
                     SetupView { newSettings in
@@ -25,10 +29,12 @@ struct ContentView: View {
 
 // Home, Messages and Settings tabs.
 struct MainTabs: View {
+    var onChange: (Settings) -> Void
     var onSignOut: () -> Void
     @State private var model: AppModel
 
-    init(settings: Settings, onSignOut: @escaping () -> Void) {
+    init(settings: Settings, onChange: @escaping (Settings) -> Void, onSignOut: @escaping () -> Void) {
+        self.onChange = onChange
         self.onSignOut = onSignOut
         _model = State(initialValue: AppModel(settings: settings))
     }
@@ -40,7 +46,7 @@ struct MainTabs: View {
             NavigationStack { MessagesView(model: model) }
                 .tabItem { Label("Messages", systemImage: "tray") }
                 .badge(model.unacked)
-            NavigationStack { SettingsView(settings: model.settings, onSignOut: onSignOut) }
+            NavigationStack { SettingsView(settings: model.settings, onChange: onChange, onSignOut: onSignOut) }
                 .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .task {
@@ -50,6 +56,19 @@ struct MainTabs: View {
                 try? await Task.sleep(for: .seconds(20))
             }
         }
+    }
+}
+
+// https or http.
+struct SchemePicker: View {
+    @Binding var scheme: String
+
+    var body: some View {
+        Picker("Connection", selection: $scheme) {
+            Text("Secure (https)").tag("https")
+            Text("Unsecured (http)").tag("http")
+        }
+        .pickerStyle(.segmented)
     }
 }
 
@@ -106,6 +125,7 @@ struct SetupView: View {
 
     @State private var address = ""
     @State private var code = ""
+    @State private var scheme = "https"
     @State private var error = ""
     @State private var unconfirmed: Settings?  // An http server waiting for "Connect anyway".
 
@@ -120,6 +140,7 @@ struct SetupView: View {
                 .listRowBackground(Color.clear)
 
             Section {
+                SchemePicker(scheme: $scheme)
                 TextField("Server address", text: $address)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -130,15 +151,15 @@ struct SetupView: View {
             } header: {
                 Text("Server")
             } footer: {
-                Text("Enter the address of your push server and its pairing code. https is used unless you type http://.")
+                Text("Choose https or http, then enter your push server's address and pairing code.")
             }
 
-            if let url = serverAddress(address) {
+            if let url = serverAddress(address, defaultScheme: scheme) {
                 SecurityNotice(url: url)
             }
 
             Button("Save") {
-                guard let url = serverAddress(address) else {
+                guard let url = serverAddress(address, defaultScheme: scheme) else {
                     error = "Enter a server address that uses http or https."
                     return
                 }
@@ -161,6 +182,18 @@ struct SetupView: View {
             }
 
             PermissionsSection()
+        }
+        // A typed http:// or https:// moves the picker to match.
+        .onChange(of: address) {
+            if let typed = ["http", "https"].first(where: { address.lowercased().hasPrefix($0 + "://") }) {
+                scheme = typed
+            }
+        }
+        // And the picker rewrites a typed one.
+        .onChange(of: scheme) {
+            if address.contains("://"), let url = serverAddress(address), url.scheme?.lowercased() != scheme {
+                address = withScheme(scheme, url).absoluteString
+            }
         }
         .alert("Unsecure connection", isPresented: Binding(
             get: { unconfirmed != nil },

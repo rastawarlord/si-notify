@@ -53,6 +53,11 @@ struct HomeView: View {
                 } icon: {
                     Image(systemName: "circle.fill").font(.caption).foregroundStyle(statusColor)
                 }
+                if !model.error.isEmpty && !isUnsecure(model.settings.serverURL) {
+                    Text("If your server uses http, choose Unsecured under Server in Settings.")
+                        .font(.footnote)
+                        .detailText()
+                }
                 if let updated = model.lastUpdated {
                     LabeledContent("Last checked", value: updated.formatted(date: .omitted, time: .shortened))
                 }
