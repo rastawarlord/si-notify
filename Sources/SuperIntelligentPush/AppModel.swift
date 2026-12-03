@@ -11,9 +11,19 @@ final class AppModel {
     private(set) var connections: [Connection] = []
     private(set) var error = ""
     private(set) var lastUpdated: Date?
+    // Automatic checks wait until then, so a rejected code doesn't use up the server's tries.
+    private(set) var pausedUntil = Date.distantPast
+    var isPaused: Bool { pausedUntil > Date() }
+    // Blocked for a set time, as opposed to waiting for a corrected code.
+    var isBlocked: Bool { isPaused && pausedUntil != .distantFuture }
 
     init(settings: Settings) {
         self.settings = settings
+    }
+
+    // The timed check. Pulling to refresh calls refresh() and always tries.
+    func poll() async {
+        if !isPaused { await refresh() }
     }
 
     func refresh() async {
@@ -24,8 +34,9 @@ final class AppModel {
             connections = response.connections ?? []
             error = ""
             lastUpdated = Date()
+            pausedUntil = .distantPast
         } catch {
-            self.error = connectionProblem(error)
+            fail(error)
         }
     }
 
@@ -35,8 +46,17 @@ final class AppModel {
                 try await APIClient(settings: settings).acknowledge(ids: ids, all: all)
                 await refresh()
             } catch {
-                self.error = connectionProblem(error)
+                fail(error)
             }
+        }
+    }
+
+    private func fail(_ problem: Error) {
+        error = connectionProblem(problem)
+        switch problem as? APIError {
+        case .http(403): pausedUntil = .distantFuture
+        case .blocked(let seconds): pausedUntil = Date().addingTimeInterval(TimeInterval(seconds))
+        default: break
         }
     }
 }

@@ -58,7 +58,7 @@ struct MainTabs: View {
         .task {
             // Poll while the app is open.
             while !Task.isCancelled {
-                await model.refresh()
+                await model.poll()
                 try? await Task.sleep(for: .seconds(20))
             }
         }

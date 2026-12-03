@@ -177,6 +177,10 @@ struct AboutView: View {
                 UnsecureWarning()
                 Text("Use an unsecured connection only on a network you trust. Never use it on public or shared Wi-Fi. To switch between https and http, or to change the address, use Server in Settings.")
             }
+            Section("Wrong pairing codes") {
+                Text("After 5 wrong tries from one address, your server blocks that address for 5 hours. To lift the block sooner, run this in the server folder:")
+                command("npm run unlock")
+            }
             Section("Connect your AI tools") {
                 Text("Tools report to your push server. It includes a sender for AI assistants, agents and scripts on Mac, Windows and Linux. In the server folder, this prints the setup for apps that accept MCP servers:")
                 command("python3 sender/si_push.py snippet mcp")

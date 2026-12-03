@@ -50,11 +50,16 @@ func parseISODate(_ text: String) -> Date? {
 
 enum APIError: LocalizedError {
     case http(Int)
+    case blocked(seconds: Int)  // Too many wrong pairing codes.
 
     var errorDescription: String? {
         switch self {
-        case .http(403): return "Wrong pairing code, or the server refused it."
+        case .http(403):
+            return "Wrong pairing code, or the server refused it. After 5 wrong tries the server blocks this address for 5 hours."
         case .http(let code): return "Server returned HTTP \(code)."
+        case .blocked(let seconds):
+            let until = Date().addingTimeInterval(TimeInterval(seconds))
+            return "Too many wrong pairing codes. The server blocks this address until \(until.formatted(date: .omitted, time: .shortened))."
         }
     }
 }
@@ -99,6 +104,9 @@ struct APIClient {
 
     private func check(_ response: URLResponse) throws {
         guard let http = response as? HTTPURLResponse else { throw APIError.http(-1) }
+        if http.statusCode == 429, let seconds = http.value(forHTTPHeaderField: "retry-after").flatMap(Int.init) {
+            throw APIError.blocked(seconds: seconds)
+        }
         guard (200..<300).contains(http.statusCode) else { throw APIError.http(http.statusCode) }
     }
 }

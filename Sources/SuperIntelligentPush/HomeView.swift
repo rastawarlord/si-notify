@@ -60,7 +60,15 @@ struct HomeView: View {
                 } icon: {
                     Image(systemName: "circle.fill").font(.caption).foregroundStyle(statusColor)
                 }
-                if !model.error.isEmpty && !isUnsecure(model.settings.serverURL) {
+                if model.isBlocked {
+                    Text("Automatic checks are paused until then. To lift the block sooner, run npm run unlock in the server folder.")
+                        .font(.footnote)
+                        .detailText()
+                } else if model.isPaused {
+                    Text("Automatic checks are paused. Pull down to try once more, or choose Forget server and code in Settings to enter the code again.")
+                        .font(.footnote)
+                        .detailText()
+                } else if !model.error.isEmpty && !isUnsecure(model.settings.serverURL) {
                     Text("Under Server in Settings, enter your server's https address, or choose Unsecured if it only uses http.")
                         .font(.footnote)
                         .detailText()

@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- A rejected pairing code pauses automatic checks. A blocked address shows when it can try again and how to lift the block sooner.
 - Settings > Server > **Change address** edits the address and keeps the pairing code.
 - A failed secure connection now says it is a TLS error and what to do.
 - About explains how AI tools connect.
