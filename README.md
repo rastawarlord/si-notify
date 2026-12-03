@@ -8,6 +8,9 @@ Native companion to the super-intelligent-push server (`~/Documents/super-intell
 - Message list, newest first, polled every 20 seconds, with per-message and "all" acknowledge.
 - Local test alert with an **Acknowledge** action.
 - App icon, drawn by `scripts/make_icon.swift` into `Sources/SuperIntelligentPush/Assets.xcassets`.
+- Secure by default: addresses are `https` unless `http://` is typed. `http` works but is labelled unsecured and needs **Connect anyway**.
+- Settings > About explains both kinds of connection, the risk, and permissions.
+- Permissions: notifications (asked on **Send test alert**) and local network (home network servers only). Nothing else.
 - Three tabs: Home (unread count and status), Messages, Settings. Dark mode by default; Light and System are in Settings.
 - Home shows a bubble for each AI tool or script that sends with a name: initials, a green, yellow or red status dot, and a faded Offline state. `ConnectionBubble.swift` draws it.
 - Settings > Display & Accessibility: text size, font style, bold, appearance, accent color, high contrast, status symbols, color-blind colors, reduce motion. See `Accessibility.swift`.
@@ -34,7 +37,9 @@ Command-line check (signed to run locally; an unsigned build cannot save to the 
 
 ## Notes
 
-- The server address is the tunnel address. It changes when the tunnel restarts, so update it in Settings.
+- The secure server address is the tunnel address. It changes when the tunnel restarts: choose **Forget server and code** and enter the new one.
+- Before App Store review: `Info.plist` allows `http` (`NSAllowsArbitraryLoads`), which Apple asks you to justify.
+- Links in messages are not clickable yet.
 - Nothing secret goes in the repo. The pairing code and server address stay in the Keychain on the device.
 
 See `CHANGELOG.md` for the history of changes.

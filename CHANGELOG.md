@@ -2,6 +2,17 @@
 
 ## 2026-12-03
 
+- Permissions are explained on the setup screen and in About before anything is requested. Only notifications and local network are used; the unused badge permission was removed. A button opens notification settings if they are off.
+- About explains how to set up a secure or an unsecured connection, with the risk.
+- Secure by default: an address typed without a scheme is `https`. `http` is used only when typed.
+- Secure and unsecure connections are labelled on setup, Home and Settings. Senders and messages that arrived without encryption are marked.
+- Settings > **About**: what the app does, version, status colors, and what happens to your information.
+- The Home screen shows a one-line version of the unsecure warning. Setup, the confirmation and Settings keep the full text.
+- Messages with no body no longer leave an empty line.
+- The **SI Notifications** title is centered on Home.
+- The app accepts any `http://` or `https://` server address. `http` is not encrypted. An address typed without a scheme gets `http` on the home network and `https` elsewhere.
+- Settings shows the full server address, including scheme and port.
+- An `http` server shows a warning that the connection can't be trusted (setup, Home, Settings), and Save asks for **Connect anyway**.
 - The Home screen title is now **SI Notifications**.
 - Removed demo mode. The app now works only with a real server.
 - Phase 1 app: pairing screen, Keychain storage, message list, acknowledge, local test alert.

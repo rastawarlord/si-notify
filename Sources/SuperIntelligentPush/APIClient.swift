@@ -8,6 +8,7 @@ struct ServerMessage: Codable, Identifiable, Hashable {
     let createdAt: String
     let acked: Bool
     var source: String? = nil
+    var secure: Bool? = nil  // false: it reached the server without encryption.
 
     // "Today at 2:15 PM" from the server's ISO 8601 time. Shows the raw text if it can't be read.
     var displayDate: String {
@@ -32,6 +33,7 @@ struct Connection: Codable, Identifiable, Hashable {
     let name: String
     let status: String
     let lastSeen: String
+    var secure: Bool? = nil
 
     var id: String { name }
     var lastSeenDate: Date? { parseISODate(lastSeen) }

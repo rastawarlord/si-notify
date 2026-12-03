@@ -49,6 +49,11 @@ struct ConnectionBubble: View {
                 }
             Text(connection.name).font(.caption).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).multilineTextAlignment(.center)
             Text(isOffline ? "Offline" : state.label).font(.caption2).detailText()
+            if connection.secure == false {
+                Label("Not secure", systemImage: "lock.open.fill")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+            }
         }
         .opacity(isOffline ? (highContrast ? 0.75 : 0.4) : 1)
         .frame(maxWidth: .infinity)

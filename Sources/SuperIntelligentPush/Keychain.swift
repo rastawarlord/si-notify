@@ -42,6 +42,23 @@ enum Keychain {
     }
 }
 
+// Turns what the user typed into a server address. http and https are both accepted.
+// Without a scheme the address is https: http is used only when the user types it.
+func serverAddress(_ text: String) -> URL? {
+    let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    if typed.isEmpty { return nil }
+    let full = typed.contains("://") ? typed : "https://" + typed
+    guard let url = URL(string: full), let scheme = url.scheme?.lowercased(),
+          scheme == "http" || scheme == "https",
+          let host = url.host, !host.isEmpty else { return nil }
+    return url
+}
+
+// Anything but https can be read or changed by others on the way.
+func isUnsecure(_ url: URL) -> Bool {
+    url.scheme?.lowercased() != "https"
+}
+
 // Connection settings for the super-intelligent-push server.
 struct Settings {
     var serverURL: URL
@@ -49,7 +66,7 @@ struct Settings {
 
     static func load() -> Settings? {
         guard let raw = Keychain.load(account: "serverURL"),
-              let url = URL(string: raw), url.scheme == "https",
+              let url = serverAddress(raw),
               let code = Keychain.load(account: "pairCode") else { return nil }
         return Settings(serverURL: url, pairCode: code)
     }

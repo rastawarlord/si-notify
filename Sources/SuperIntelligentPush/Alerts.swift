@@ -20,7 +20,7 @@ enum Alerts {
 
     static func requestPermission() async -> Bool {
         (try? await UNUserNotificationCenter.current()
-            .requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+            .requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
     static func sendTest(title: String, body: String, id: String) async {

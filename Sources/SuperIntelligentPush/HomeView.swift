@@ -11,6 +11,14 @@ struct HomeView: View {
 
     var body: some View {
         List {
+            // The title is in the list so it can be centered and grow with large text sizes.
+            Text("SI Notifications")
+                .font(.largeTitle.bold())
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+                .accessibilityAddTraits(.isHeader)
+
             Section {
                 VStack(spacing: 4) {
                     Text("\(model.unacked)")
@@ -39,6 +47,7 @@ struct HomeView: View {
                 }
             }
             Section("Server status") {
+                SecurityNotice(url: model.settings.serverURL, brief: true)
                 Label {
                     Text(statusText)
                 } icon: {
@@ -49,7 +58,7 @@ struct HomeView: View {
                 }
             }
         }
-        .navigationTitle("SI Notifications")
+        .navigationBarTitleDisplayMode(.inline)
         .refreshable { await model.refresh() }
     }
 

@@ -53,6 +53,53 @@ struct MainTabs: View {
     }
 }
 
+// Shown wherever an http server is in use. Icon and words, so it doesn't rely on color.
+struct UnsecureWarning: View {
+    static let message = "This connection is not secure and can't be trusted. Others on the network can read or change your pairing code and messages."
+
+    var brief = false  // One line for the Home screen.
+
+    var body: some View {
+        Label {
+            Text(brief ? "Not secure. This connection can't be trusted." : Self.message)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        }
+    }
+}
+
+// Every permission SI Push can ask for, and when. Shown before anything is requested.
+struct PermissionsSection: View {
+    var body: some View {
+        Section {
+            Label("Notifications: asked only when you tap Send test alert in Settings. Used to show alerts.", systemImage: "bell")
+            Label("Local network: asked only if your server is on your home network. Used to reach that server.", systemImage: "network")
+        } header: {
+            Text("Permissions")
+        } footer: {
+            Text("SI Push asks for nothing else. You can change these at any time in the Settings app.")
+        }
+    }
+}
+
+// Says which kind of connection an address gives.
+struct SecurityNotice: View {
+    let url: URL
+    var brief = false
+
+    var body: some View {
+        if isUnsecure(url) {
+            UnsecureWarning(brief: brief)
+        } else {
+            Label {
+                Text("Secure connection (https)")
+            } icon: {
+                Image(systemName: "lock.fill").foregroundStyle(.green)
+            }
+        }
+    }
+}
+
 // First run: server address and pairing code.
 struct SetupView: View {
     var onSave: (Settings) -> Void
@@ -60,6 +107,7 @@ struct SetupView: View {
     @State private var address = ""
     @State private var code = ""
     @State private var error = ""
+    @State private var unconfirmed: Settings?  // An http server waiting for "Connect anyway".
 
     var body: some View {
         Form {
@@ -70,7 +118,7 @@ struct SetupView: View {
                 .listRowBackground(Color.clear)
 
             Section {
-                TextField("https://your-server.example.com", text: $address)
+                TextField("Server address", text: $address)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -80,13 +128,16 @@ struct SetupView: View {
             } header: {
                 Text("Server")
             } footer: {
-                Text("Enter the address of your push server and its pairing code.")
+                Text("Enter the address of your push server and its pairing code. https is used unless you type http://.")
+            }
+
+            if let url = serverAddress(address) {
+                SecurityNotice(url: url)
             }
 
             Button("Save") {
-                guard let url = URL(string: address.trimmingCharacters(in: .whitespaces)),
-                      url.scheme == "https", url.host != nil else {
-                    error = "Enter a full https:// address."
+                guard let url = serverAddress(address) else {
+                    error = "Enter a server address that uses http or https."
                     return
                 }
                 let trimmed = code.trimmingCharacters(in: .whitespaces)
@@ -95,12 +146,28 @@ struct SetupView: View {
                     return
                 }
                 error = ""
-                onSave(Settings(serverURL: url, pairCode: trimmed))
+                let settings = Settings(serverURL: url, pairCode: trimmed)
+                if isUnsecure(url) {
+                    unconfirmed = settings
+                } else {
+                    onSave(settings)
+                }
             }
 
             if !error.isEmpty {
                 Text(error).foregroundStyle(.red)
             }
+
+            PermissionsSection()
+        }
+        .alert("Unsecure connection", isPresented: Binding(
+            get: { unconfirmed != nil },
+            set: { if !$0 { unconfirmed = nil } }
+        ), presenting: unconfirmed) { settings in
+            Button("Connect anyway", role: .destructive) { onSave(settings) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text(UnsecureWarning.message)
         }
     }
 }
@@ -125,8 +192,15 @@ struct MessagesView: View {
                             Circle().fill(.orange).frame(width: 8, height: 8)
                         }
                     }
-                    Text(message.body).font(.body).textSelection(.enabled)
+                    if !message.body.isEmpty {
+                        Text(message.body).font(.body).textSelection(.enabled)
+                    }
                     Text([message.source, message.displayDate].compactMap { $0 }.joined(separator: " · ")).font(.caption).detailText()
+                    if message.secure == false {
+                        Label("Sent without encryption", systemImage: "lock.open.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
                 }
                 .padding(.vertical, 4)
                 .swipeActions(edge: .trailing) {
