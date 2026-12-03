@@ -1,0 +1,67 @@
+import SwiftUI
+
+// Home tab: unread count, connection bubbles and server status.
+struct HomeView: View {
+    let model: AppModel
+    @AppStorage(OfflineAfter.key) private var offlineAfter = OfflineAfter.standard
+    @AppStorage(Pref.reduceMotion) private var reduceMotion = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var countSize = 56.0
+    @ScaledMetric(relativeTo: .caption) private var bubbleWidth = 90.0
+
+    var body: some View {
+        List {
+            Section {
+                VStack(spacing: 4) {
+                    Text("\(model.unacked)")
+                        .font(.system(size: countSize, weight: .bold))
+                        .foregroundStyle(model.unacked > 0 ? Color.orange : Color.secondary)
+                        .minimumScaleFactor(0.5)
+                    Text("unread").font(.title3).detailText()
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+                .accessibilityElement(children: .combine)
+            }
+            Section("Connections") {
+                if model.connections.isEmpty {
+                    Text("A bubble appears here when a tool first sends with its name.")
+                        .detailText()
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: min(bubbleWidth, 150)), alignment: .top)], spacing: 16) {
+                        ForEach(model.connections) { connection in
+                            ConnectionBubble(connection: connection, offlineAfterMinutes: offlineAfter)
+                                .transition(reduceMotion || systemReduceMotion ? .identity : .scale.combined(with: .opacity))
+                        }
+                    }
+                    .padding(.vertical, 8)
+                    .animation(reduceMotion || systemReduceMotion ? nil : .spring(duration: 0.5, bounce: 0.4), value: model.connections.map(\.name))
+                }
+            }
+            Section("Server status") {
+                Label {
+                    Text(statusText)
+                } icon: {
+                    Image(systemName: "circle.fill").font(.caption).foregroundStyle(statusColor)
+                }
+                if let updated = model.lastUpdated {
+                    LabeledContent("Last checked", value: updated.formatted(date: .omitted, time: .shortened))
+                }
+            }
+        }
+        .navigationTitle("Home")
+        .refreshable { await model.refresh() }
+    }
+
+    private var statusText: String {
+        if !model.error.isEmpty { return model.error }
+        if model.settings.isDemo { return "Demo mode" }
+        return model.lastUpdated == nil ? "Connecting…" : "Connected"
+    }
+
+    private var statusColor: Color {
+        if !model.error.isEmpty { return .red }
+        if model.settings.isDemo { return .blue }
+        return model.lastUpdated == nil ? .gray : .green
+    }
+}
