@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- Documents: a plan for two-way messages (not built) and a list of useful skills; the last GitHub checkout step moved to v7.
 - Tests: the address screen test scrolls to the row it checks; the test simulator no longer runs photo analysis; `SI_TEST_DEVICE` runs a second test run on its own simulator and folder.
 - Security: no redirect is followed (it could carry the pairing code elsewhere); the saved code stays on this device; `SECURITY.md` added; new pairing codes need 8 characters.
 - A full GitHub pipeline: lint, unit tests, screen tests, release build, releases from version tags, CodeQL security scan, Dependabot. Fixed a check that could not fail: a committed signing team went unnoticed.
