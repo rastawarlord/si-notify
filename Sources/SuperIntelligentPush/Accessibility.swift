@@ -140,6 +140,7 @@ struct DisplaySettingsView: View {
 
     var body: some View {
         Form {
+            ScreenTitle("Display")
             Section("Preview") {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Build finished").font(.headline)
@@ -189,7 +190,6 @@ struct DisplaySettingsView: View {
                 Pref.all.forEach { UserDefaults.standard.removeObject(forKey: $0) }
             }
         }
-        .navigationTitle("Display")
-        .navigationBarTitleDisplayMode(.inline)
+        .centeredTitleScreen("Display")
     }
 }

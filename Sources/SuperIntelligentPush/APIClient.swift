@@ -9,6 +9,16 @@ struct ServerMessage: Codable, Identifiable, Hashable {
     let acked: Bool
     var source: String? = nil
     var secure: Bool? = nil  // false: it reached the server without encryption.
+    var deletedAt: String? = nil  // Set while it is in the trash.
+
+    // "27 days left" before the trash deletes it for good.
+    func trashTimeLeft(keepDays: Int = ServerMessage.keepDays, now: Date = Date()) -> String {
+        guard let deleted = deletedAt.flatMap(parseISODate) else { return "" }
+        let days = max(1, Int((deleted.addingTimeInterval(Double(keepDays) * 86400).timeIntervalSince(now) / 86400).rounded(.up)))
+        return days == 1 ? "1 day left" : "\(days) days left"
+    }
+
+    static let keepDays = 30  // How long the server keeps trash.
 
     // "Today at 2:15 PM" from the server's ISO 8601 time. Shows the raw text if it can't be read.
     var displayDate: String {
@@ -27,6 +37,16 @@ struct MessagesResponse: Codable {
     let messages: [ServerMessage]
     var connections: [Connection]? = nil  // Missing from older servers.
     var server: ServerInfo? = nil
+    var trash: Int? = nil  // How many are in the trash. Missing from servers that have none.
+}
+
+struct TrashResponse: Codable {
+    let messages: [ServerMessage]
+}
+
+struct RestoreReply: Codable {
+    let restored: Int
+    let kept: Int  // Left in the trash because the inbox is full.
 }
 
 // The computer the server runs on, and the health of its address.
@@ -35,6 +55,13 @@ struct ServerInfo: Codable, Equatable {
         let mode: String   // quick, external or none
         let state: String  // up, starting, down or off
         var checkedAt: String? = nil
+        var perMinute: Int? = nil  // Requests through it in the last minute. Missing from older servers.
+
+        // How busy to draw it: 0 nothing, 1 light, 2 busy, 3 heavy.
+        var traffic: Int {
+            guard state == "up", let count = perMinute, count > 0 else { return 0 }
+            return count < 10 ? 1 : count < 30 ? 2 : 3
+        }
     }
     struct FinderState: Codable, Equatable {
         let enabled: Bool
@@ -130,9 +157,28 @@ struct APIClient {
         _ = try await post("api/messages/ack", ["ids": ids, "all": all])
     }
 
-    // Deletes every message on the server.
-    func clearMessages() async throws {
-        _ = try await post("api/messages/clear", [:])
+    // Moves these messages to the trash.
+    func clearMessages(ids: [String]) async throws {
+        _ = try await post("api/messages/clear", ["ids": ids])
+    }
+
+    func fetchTrash() async throws -> [ServerMessage] {
+        var request = URLRequest(url: settings.serverURL.appendingPathComponent("api/trash"))
+        request.timeoutInterval = 15
+        request.setValue(settings.pairCode, forHTTPHeaderField: "x-pair-code")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try check(response)
+        return try JSONDecoder().decode(TrashResponse.self, from: data).messages
+    }
+
+    func restore(ids: [String]) async throws -> RestoreReply {
+        let data = try await post("api/trash/restore", ["ids": ids])
+        return try JSONDecoder().decode(RestoreReply.self, from: data)
+    }
+
+    // There is no way back from this.
+    func deleteForever(ids: [String]) async throws {
+        _ = try await post("api/trash/delete", ["ids": ids])
     }
 
     // Turns the address finder on or off; nil only asks how it is set.

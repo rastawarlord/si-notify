@@ -36,6 +36,7 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            ScreenTitle("Settings")
             Section {
                 NavigationLink {
                     DisplaySettingsView()
@@ -99,9 +100,9 @@ struct SettingsView: View {
                 finderSection
             }
         }
-        .navigationTitle("Settings")
-        .alert("Get a new address?", isPresented: $confirmingNewAddress) {
-            Button("Get new address") { Task { await model.requestNewAddress() } }
+        .centeredTitleScreen("Settings")
+        .alert("Replace address?", isPresented: $confirmingNewAddress) {
+            Button("Replace") { Task { await model.requestNewAddress() } }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("The server restarts its tunnel. This app follows. Anything else using the old address needs the new one.")
@@ -142,14 +143,14 @@ struct SettingsView: View {
 
     private var finderSection: some View {
         Section {
-            Toggle("Find my server if its address changes", isOn: Binding(
+            Toggle("Follow address changes", isOn: Binding(
                 get: { model.server?.finder.enabled ?? (model.finder != nil) },
                 set: { on in Task { await model.setFinder(on) } }
             ))
             if model.finder != nil {
-                Button("Find new address now") { Task { await model.findServer(forced: true) } }
+                Button("Search now") { Task { await model.findServer(forced: true) } }
                 if model.server?.tunnel.mode == "quick" {
-                    Button("Get a new address") { confirmingNewAddress = true }
+                    Button("Replace address") { confirmingNewAddress = true }
                 }
             }
             if !model.notice.isEmpty {
@@ -181,6 +182,7 @@ struct AboutView: View {
 
     var body: some View {
         List {
+            ScreenTitle("About")
             Section {
                 Text("SI Push shows notifications and status from your AI assistants, agents and scripts.")
                 LabeledContent("Version", value: version)
@@ -193,7 +195,7 @@ struct AboutView: View {
                 command("npm start")
                 Text("2. Give it a secure address with a tunnel:")
                 command("cloudflared tunnel --url http://127.0.0.1:8787")
-                Text("3. Enter the https address it prints, and your pairing code, in this app.")
+                Text("3. Enter the https address it prints, and your pairing code, in this app. Tap Connect.")
             } header: {
                 Label("Secure connection (recommended)", systemImage: "lock.fill")
             } footer: {
@@ -214,7 +216,7 @@ struct AboutView: View {
             Section("Start with your computer") {
                 Text("So the server and its tunnel come back after a restart, run this once in the server folder:")
                 command("npm run service:install")
-                Text("Then turn on Find my server in Settings, so this app can follow the new tunnel address.")
+                Text("Then turn on Follow address changes in Settings, so this app can find the new tunnel address.")
             }
             Section("Wrong pairing codes") {
                 Text("After 5 wrong tries from one address, your server blocks that address for 5 hours. To lift the block sooner, run this in the server folder:")
@@ -225,6 +227,9 @@ struct AboutView: View {
                 command("python3 sender/si_push.py snippet mcp")
                 Text("The server's README lists the other tools and how to send with a web request.")
             }
+            Section("Deleted messages") {
+                Text("Cleared and deleted messages go to Trash on your server for \(ServerMessage.keepDays) days. There you can restore them, or delete them forever.")
+            }
             Section("Links") {
                 Text("Links in messages open when you tap them, from any sender and with any protocol. SI Push does not check them.")
             }
@@ -233,7 +238,7 @@ struct AboutView: View {
                 Text("The app connects to the server address you enter. Your pairing code is kept in this device's Keychain. There are no ads.")
             }
         }
-        .navigationTitle("About")
+        .centeredTitleScreen("About")
     }
 
     private func command(_ text: String) -> some View {

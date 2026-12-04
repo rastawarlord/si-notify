@@ -67,7 +67,7 @@ final class AppModelTests: XCTestCase {
     override func setUp() async throws {
         StubServer.reset()
         URLProtocol.registerClass(StubServer.self)
-        model = AppModel(settings: Settings(serverURL: URL(string: "https://stub.test")!, pairCode: "code-1"), finder: nil)
+        model = AppModel(settings: Settings(serverURL: URL(string: "https://stub.test")!, pairCode: "code-1"), finder: nil, checks: CheckLog(file: nil))
     }
 
     override func tearDown() async throws {
@@ -120,13 +120,26 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.error.contains("TLS error"))
     }
 
+    func testClearWarnsOnlyWhenSomethingIsUnread() {
+        let read = ClearRequest(ids: ["a"], unread: 0)
+        XCTAssertEqual(read.title, "Clear all messages?")
+        XCTAssertEqual(read.button, "Clear all")
+        let one = ClearRequest(ids: ["a"], unread: 1)
+        XCTAssertEqual(one.title, "Warning: unread messages")
+        XCTAssertTrue(one.message.hasPrefix("You haven't read 1 message."))
+        XCTAssertEqual(one.button, "Clear all, including unread")
+        XCTAssertTrue(ClearRequest(ids: [], unread: 3).message.contains("3 messages"))
+    }
+
     func testClearAllAsksTheServerThenReloads() async throws {
-        model.clearMessages()
+        model.clearMessages(ClearRequest(ids: ["a", "b"], unread: 1))
         for _ in 0..<100 where StubServer.requests.count < 2 {
             try await Task.sleep(for: .milliseconds(50))
         }
         XCTAssertEqual(StubServer.requests.map(\.path), ["/api/messages/clear", "/api/messages"])
         XCTAssertTrue(StubServer.requests[0].body.contains("code-1"))
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(StubServer.requests[0].body.utf8)) as? [String: Any])
+        XCTAssertEqual(sent["ids"] as? [String], ["a", "b"])
     }
 
     func testAcknowledgeSendsTheCodeAndChoice() async throws {
@@ -141,5 +154,105 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(body["ids"] as? [String], ["a"])
         XCTAssertEqual(body["all"] as? Bool, false)
         XCTAssertEqual(StubServer.requests.last?.path, "/api/messages")
+    }
+
+    // MARK: Trash
+
+    private static let withTrash = #"{"ok":true,"unacked":0,"messages":[{"id":"a","title":"Done","body":"","createdAt":"2026-12-03T15:00:00Z","acked":true}],"trash":2}"#
+
+    private func waitForRequests(_ count: Int) async throws {
+        for _ in 0..<100 where StubServer.requests.count < count {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    private func sentIDs(_ path: String) throws -> [String]? {
+        let sent = try XCTUnwrap(StubServer.requests.first { $0.path == path })
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(sent.body.utf8)) as? [String: Any])
+        XCTAssertEqual(body["pairCode"] as? String, "code-1")
+        return body["ids"] as? [String]
+    }
+
+    func testAServerWithoutTrashIsNotPromisedOne() async throws {
+        let asked = await model.prepareClear()
+        let request = try XCTUnwrap(asked)
+        XCTAssertFalse(model.hasTrash)
+        XCTAssertFalse(request.hasTrash)
+        XCTAssertTrue(request.message.contains("deleted forever"))
+        model.clearMessages(request)
+        try await waitForRequests(3)
+        XCTAssertNil(model.undo, "nothing to undo")
+    }
+
+    func testDeletingOffersUndoAndUndoRestores() async throws {
+        StubServer.bodies["/api/messages"] = Self.withTrash
+        StubServer.bodies["/api/trash/restore"] = #"{"ok":true,"restored":1,"kept":0}"#
+        StubServer.bodies["/api/trash"] = #"{"ok":true,"messages":[]}"#
+        await model.refresh()
+        XCTAssertEqual(model.trashCount, 2)
+        model.delete(try XCTUnwrap(model.messages.first))
+        try await waitForRequests(3)
+        XCTAssertEqual(try sentIDs("/api/messages/clear"), ["a"])
+        XCTAssertEqual(model.undo?.text, "1 message moved to Trash")
+        await model.undoDelete()
+        XCTAssertEqual(try sentIDs("/api/trash/restore"), ["a"])
+        XCTAssertNil(model.undo)
+    }
+
+    func testTrashListsAndDeletesForever() async throws {
+        StubServer.bodies["/api/messages"] = Self.withTrash
+        StubServer.bodies["/api/trash"] = #"{"ok":true,"messages":[{"id":"x","title":"Old","body":"","createdAt":"2026-12-03T15:00:00Z","acked":true,"deletedAt":"2026-12-03T16:00:00.000Z"}]}"#
+        await model.loadTrash()
+        XCTAssertEqual(model.trash.map(\.title), ["Old"])
+        await model.deleteForever(ids: ["x"])
+        XCTAssertEqual(try sentIDs("/api/trash/delete"), ["x"])
+    }
+
+    func testAFullInboxIsReported() async {
+        StubServer.bodies["/api/messages"] = Self.withTrash
+        StubServer.bodies["/api/trash/restore"] = #"{"ok":true,"restored":0,"kept":3}"#
+        StubServer.bodies["/api/trash"] = #"{"ok":true,"messages":[]}"#
+        await model.restore(ids: ["x"])
+        XCTAssertEqual(model.trashNotice, "The inbox is full. 3 stayed in Trash.")
+    }
+
+    func testChecksAreKeptByDay() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let log = CheckLog(file: file)
+        let noon = try XCTUnwrap(Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date()))
+        log.add(ok: true, at: noon.addingTimeInterval(-40 * 86400))
+        log.add(ok: true, at: noon.addingTimeInterval(-86400))
+        log.add(ok: true, at: noon)
+        log.add(ok: false, at: noon.addingTimeInterval(20))
+        let reread = CheckLog(file: file)
+        XCTAssertEqual(reread.checks(on: noon).map(\.ok), [false, true], "newest first")
+        XCTAssertEqual(reread.checks(on: noon.addingTimeInterval(-86400)).count, 1)
+        XCTAssertEqual(reread.checks(on: noon.addingTimeInterval(-40 * 86400)).count, 0, "older than 30 days is dropped")
+        reread.clear()
+        XCTAssertEqual(CheckLog(file: file).checks(on: noon), [])
+    }
+
+    func testRefreshIsRecorded() async {
+        await model.refresh()
+        StubServer.status = 500
+        await model.refresh()
+        XCTAssertEqual(model.checks.checks(on: Date()).map(\.ok), [false, true])
+    }
+
+    func testTrafficLevels() {
+        func level(_ state: String, _ count: Int?) -> Int {
+            ServerInfo.Tunnel(mode: "quick", state: state, perMinute: count).traffic
+        }
+        XCTAssertEqual([level("up", nil), level("up", 0), level("up", 3), level("up", 10), level("up", 30)], [0, 0, 1, 2, 3])
+        XCTAssertEqual([level("down", 50), level("starting", 50)], [0, 0])
+    }
+
+    func testTimeLeftInTheTrash() throws {
+        var message = ServerMessage(id: "x", title: "t", body: "", createdAt: "", acked: true)
+        message.deletedAt = "2026-12-03T12:00:00Z"
+        let deleted = try XCTUnwrap(parseISODate("2026-12-03T12:00:00Z"))
+        XCTAssertEqual(message.trashTimeLeft(now: deleted), "30 days left")
+        XCTAssertEqual(message.trashTimeLeft(now: deleted.addingTimeInterval(29.5 * 86400)), "1 day left")
     }
 }

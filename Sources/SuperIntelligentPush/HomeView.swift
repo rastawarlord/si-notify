@@ -9,16 +9,11 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var countSize = 56.0
     @ScaledMetric(relativeTo: .caption) private var bubbleWidth = 90.0
+    @State private var showingChecks = false
 
     var body: some View {
         List {
-            // The title is in the list so it can be centered and grow with large text sizes.
-            Text("SI Notifications")
-                .font(.largeTitle.bold())
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
-                .accessibilityAddTraits(.isHeader)
+            ScreenTitle("SI Notifications")
 
             Section {
                 // The whole box opens Messages.
@@ -80,25 +75,31 @@ struct HomeView: View {
                 if model.error.isEmpty, let server = model.server {
                     LabeledContent("Computer", value: server.keepsAwake ? "\(server.name) · staying awake" : server.name)
                     if server.tunnel.mode != "none" {
-                        LabeledContent("Tunnel") {
+                        MiddleRow(title: "Tunnel") {
+                            TunnelImage(state: server.tunnel.state, traffic: server.tunnel.traffic,
+                                        still: reduceMotion || systemReduceMotion)
+                        } value: {
                             Text(server.tunnelText).foregroundStyle(server.tunnel.state == "up" ? Color.secondary : Color.orange)
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 }
                 if let updated = model.lastUpdated {
-                    LabeledContent(model.error.isEmpty ? "Last checked" : "Last reached",
-                                   value: updated.formatted(date: .omitted, time: .shortened))
+                    MiddleRow(title: model.error.isEmpty ? "Last checked" : "Last reached") {
+                        Button { showingChecks = true } label: {
+                            Image(systemName: "calendar").font(.title3).frame(minWidth: 50, minHeight: 28)
+                        }
+                        // Only the calendar is the button, not the whole row.
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Check history")
+                    } value: {
+                        Text(updated.formatted(date: .omitted, time: .shortened)).foregroundStyle(.secondary)
+                    }
                 }
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
-        // The bar here is empty, so iOS draws nothing behind it. This fills it, and the status bar,
-        // so scrolled content doesn't run under the clock.
-        .safeAreaInset(edge: .top, spacing: 0) {
-            Color.clear
-                .frame(height: 0)
-                .background(Color(uiColor: .systemGroupedBackground))
-        }
+        .centeredTitleScreen("Home")
+        .sheet(isPresented: $showingChecks) { CheckHistoryView(log: model.checks) }
         .refreshable { await model.refresh() }
     }
 
@@ -110,5 +111,60 @@ struct HomeView: View {
     private var statusColor: Color {
         if !model.error.isEmpty { return .red }
         return model.lastUpdated == nil ? .gray : .green
+    }
+}
+
+// A network tunnel: a pipe with data going both ways. More traffic means more dots, moving faster;
+// with none it sits still. Green is up, orange an interruption (starting or being replaced), red down.
+struct TunnelImage: View {
+    let state: String
+    let traffic: Int          // 0 to 3.
+    var still = false         // Reduce motion.
+    @AppStorage(Pref.colorBlind) private var colorBlind = false
+    @ScaledMetric(relativeTo: .body) private var scaled = 18.0
+
+    private var color: Color {
+        if state == "starting" { return .orange }
+        return StatusStyle(status: state == "up" ? "ok" : "error", colorBlind: colorBlind).color
+    }
+
+    private var words: String { ["no traffic", "light traffic", "busy", "heavy traffic"][min(max(traffic, 0), 3)] }
+
+    var body: some View {
+        let height = min(scaled, 28)
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: still || traffic == 0)) { time in
+            Canvas { context, size in
+                draw(in: context, size: size, seconds: still ? 0 : time.date.timeIntervalSinceReferenceDate)
+            }
+        }
+        .frame(width: height * 2.8, height: height)
+        .background(color.opacity(0.15), in: Capsule())
+        .overlay(Capsule().stroke(color, lineWidth: 1.5))
+        .accessibilityElement()
+        .accessibilityLabel(words)
+    }
+
+    private func draw(in context: GraphicsContext, size: CGSize, seconds: Double) {
+        let dot = size.height * 0.2
+        let lanes = [(y: size.height * 0.32, direction: 1.0), (y: size.height * 0.68, direction: -1.0)]
+        for lane in lanes {
+            guard traffic > 0 else {
+                // A quiet line: nothing is going through.
+                var line = Path()
+                line.move(to: CGPoint(x: size.height * 0.4, y: lane.y))
+                line.addLine(to: CGPoint(x: size.width - size.height * 0.4, y: lane.y))
+                context.stroke(line, with: .color(color.opacity(0.6)), style: StrokeStyle(lineWidth: 1.5, dash: [3, 4]))
+                continue
+            }
+            let crossing = [3.0, 1.8, 1.0][min(traffic, 3) - 1]  // Seconds from end to end.
+            let count = traffic + 1
+            for index in 0..<count {
+                var position = (seconds / crossing + Double(index) / Double(count)).truncatingRemainder(dividingBy: 1)
+                if lane.direction < 0 { position = 1 - position }
+                let x = size.height * 0.3 + position * (size.width - size.height * 0.6)
+                context.fill(Path(ellipseIn: CGRect(x: x - dot / 2, y: lane.y - dot / 2, width: dot, height: dot)),
+                             with: .color(color))
+            }
+        }
     }
 }

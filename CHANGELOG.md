@@ -2,7 +2,13 @@
 
 ## 2026-12-03
 
-- **Clear all** on Messages, next to **Acknowledge all**. It asks first, then deletes every message on the server.
+- A calendar button on **Last checked** lists the checks of any day in the last 30.
+- A small pipe image on Home's Tunnel line: green up, orange interrupted, red down, with moving dots that follow the traffic.
+- Trash: deleted and cleared messages are kept 30 days. **Undo** after deleting, **Restore**, **Restore all**, **Delete forever** and **Empty Trash**. Deleting forever warns first. With an older server that has no trash, the app says deletion is permanent.
+- Swipe a message left to delete it, right to mark it read.
+- The same centered title on every screen. **Mark all read** (was Acknowledge all) and **Clear all** sit under the Messages title.
+- Shorter button names: **Connect** on setup, **Follow address changes**, **Search now**, **Replace address**.
+- **Clear all** asks first, warns if any message is unread, and moves only the messages it asked about.
 - Home shows the server's computer, whether it is being kept awake, and the tunnel's state and last check.
 - Settings > **Address finder**, off by default: the app follows the server to a new address, and can ask a quick tunnel for a new one.
 - About explains how to start the server with the computer.

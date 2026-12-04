@@ -11,6 +11,7 @@ struct ContentView: View {
                     self.settings = newSettings
                 }, onSignOut: {
                     Settings.clear()
+                    CheckLog.standard.clear()
                     self.settings = nil
                 })
                 .id(settings.serverURL)  // A new address starts fresh.
@@ -139,13 +140,7 @@ struct SetupView: View {
 
     var body: some View {
         Form {
-            // The title is in the list so it can grow with large text sizes.
-            Text("SI Push")
-                .font(.largeTitle.bold())
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .accessibilityAddTraits(.isHeader)
-                .listRowBackground(Color.clear)
+            ScreenTitle("SI Push")
 
             Section {
                 SchemePicker(scheme: $scheme)
@@ -166,7 +161,7 @@ struct SetupView: View {
                 SecurityNotice(url: url)
             }
 
-            Button("Save") {
+            Button("Connect") {
                 guard let url = serverAddress(address, defaultScheme: scheme) else {
                     error = "Enter a server address that uses http or https."
                     return
@@ -212,64 +207,5 @@ struct SetupView: View {
         } message: { _ in
             Text(UnsecureWarning.message)
         }
-    }
-}
-
-// All messages, newest first.
-struct MessagesView: View {
-    let model: AppModel
-    @State private var confirmingClear = false
-
-    var body: some View {
-        List {
-            if !model.error.isEmpty {
-                Text(model.error).foregroundStyle(.red)
-            } else if model.messages.isEmpty {
-                Text("No messages yet.").detailText()
-            }
-            ForEach(model.messages) { message in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(message.title).font(.headline)
-                        Spacer()
-                        if !message.acked {
-                            Circle().fill(.orange).frame(width: 8, height: 8)
-                        }
-                    }
-                    if !message.body.isEmpty {
-                        MessageBody(content: message.body)
-                    }
-                    Text([message.source, message.displayDate].compactMap { $0 }.joined(separator: " · ")).font(.caption).detailText()
-                    if message.secure == false {
-                        Label("Sent without encryption", systemImage: "lock.open.fill")
-                            .font(.caption)
-                            .foregroundStyle(.orange)
-                    }
-                }
-                .padding(.vertical, 4)
-                .swipeActions(edge: .trailing) {
-                    if !message.acked {
-                        Button("Acknowledge") { model.acknowledge(ids: [message.id]) }
-                            .tint(.green)
-                    }
-                }
-            }
-        }
-        .navigationTitle("Messages")
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("Clear all") { confirmingClear = true }
-                    .disabled(model.messages.isEmpty)
-                Button("Acknowledge all") { model.acknowledge(all: true) }
-                    .disabled(model.unacked == 0)
-            }
-        }
-        .alert("Clear all messages?", isPresented: $confirmingClear) {
-            Button("Clear all", role: .destructive) { model.clearMessages() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This deletes every message from your server. It can't be undone.")
-        }
-        .refreshable { await model.refresh() }
     }
 }

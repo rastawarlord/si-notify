@@ -5,10 +5,14 @@ Native companion to the super-intelligent-push server (`~/Documents/super-intell
 ## Status: phase 1
 
 - Setup screen: server address and pairing code, stored in the Keychain.
-- Message list, newest first, polled every 20 seconds, with per-message and "all" acknowledge, and **Clear all**, which deletes every message on the server after asking.
+- Message list, newest first, polled every 20 seconds. Swipe right to mark one read, left to delete it. **Mark all read** and **Clear all** sit under the title; Clear all asks first and warns if any message is unread.
+- The Tunnel line on Home has a small pipe image: green while up, orange while service is interrupted, red when down. Dots move through it according to the requests in the last minute (under 10, 10 to 29, 30 or more); with none, or with Reduce motion, nothing moves.
+- The calendar button on the **Last checked** line lists every check of a chosen day, connected or failed. The device keeps 30 days, at most 20,000 (`CheckHistory.swift`).
+- Trash: deleted and cleared messages go to a trash on the server for 30 days, with **Undo** right after, **Restore**, and **Delete forever**, which warns that there is no way back. `MessagesView.swift` has both screens.
+- Every screen has the same centered title (`Screens.swift`).
 - Home shows which computer the server is on, whether it is being kept awake, and the tunnel's state.
 - Settings > **Address finder** (off by default) lets the app follow the server to a new address, and ask for a new one. `Finder.swift` does the checking. See the server README for what is posted where.
-- Local test alert with an **Acknowledge** action.
+- Local test alert with a **Mark read** action.
 - App icon, drawn by `scripts/make_icon.swift` into `Sources/SuperIntelligentPush/Assets.xcassets`.
 - Secure by default: addresses are `https` unless `http://` is typed. `http` works but is labelled unsecured and needs **Connect anyway**.
 - Settings > About explains both kinds of connection, the risk, and permissions.

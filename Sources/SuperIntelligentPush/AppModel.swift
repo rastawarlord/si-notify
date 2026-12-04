@@ -15,6 +15,12 @@ final class AppModel {
     private(set) var finder: Finder?
     private(set) var notice = ""  // What the finder is doing.
     var onMoved: ((URL) -> Void)?  // The server was found at another address.
+    private(set) var trashCount: Int?  // nil: this server has no trash.
+    private(set) var trash: [ServerMessage] = []
+    private(set) var undo: UndoOffer?  // What can be taken back right now.
+    private(set) var trashNotice = ""
+    var hasTrash: Bool { trashCount != nil }
+    let checks: CheckLog
     private var lastSearch = Date.distantPast
     // Automatic checks wait until then, so a rejected code doesn't use up the server's tries.
     private(set) var pausedUntil = Date.distantPast
@@ -22,8 +28,9 @@ final class AppModel {
     // Blocked for a set time, as opposed to waiting for a corrected code.
     var isBlocked: Bool { isPaused && pausedUntil != .distantFuture }
 
-    init(settings: Settings, finder: Finder? = Finder.load()) {
+    init(settings: Settings, finder: Finder? = Finder.load(), checks: CheckLog = .standard) {
         self.settings = settings
+        self.checks = checks
         self.finder = finder
     }
 
@@ -40,10 +47,14 @@ final class AppModel {
             connections = response.connections ?? []
             error = ""
             lastUpdated = Date()
+            checks.add(ok: true)
             pausedUntil = .distantPast
             server = response.server
+            trashCount = response.trash
             await keepFinderCurrent()
         } catch {
+            // Leaving a screen cancels a request; that says nothing about the server.
+            if (error as? URLError)?.code != .cancelled { checks.add(ok: false) }
             fail(error)
             // No answer from this address, as opposed to a refusal: it may have moved.
             if !isPaused { await findServer() }
@@ -120,14 +131,72 @@ final class AppModel {
         }
     }
 
-    func clearMessages() {
-        Task {
-            do {
-                try await APIClient(settings: settings).clearMessages()
-                await refresh()
-            } catch {
-                fail(error)
-            }
+    // Looks for new messages first, so the question counts what is really there.
+    func prepareClear() async -> ClearRequest? {
+        await refresh()
+        guard error.isEmpty, !messages.isEmpty else { return nil }
+        return ClearRequest(ids: messages.map(\.id), unread: unacked, hasTrash: hasTrash)
+    }
+
+    func clearMessages(_ request: ClearRequest) {
+        Task { await remove(ids: request.ids, offerUndo: request.hasTrash) }
+    }
+
+    // One message, to the trash.
+    func delete(_ message: ServerMessage) {
+        guard hasTrash else { return }
+        Task { await remove(ids: [message.id], offerUndo: true) }
+    }
+
+    private func remove(ids: [String], offerUndo: Bool) async {
+        do {
+            try await APIClient(settings: settings).clearMessages(ids: ids)
+            if offerUndo { undo = UndoOffer(ids: ids) }
+            await refresh()
+        } catch {
+            fail(error)
+        }
+    }
+
+    func undoDelete() async {
+        guard let offer = undo else { return }
+        undo = nil
+        await restore(ids: offer.ids)
+    }
+
+    func dismissUndo(_ offer: UndoOffer.ID) {
+        if undo?.id == offer { undo = nil }
+    }
+
+    func loadTrash() async {
+        await refresh()
+        guard error.isEmpty else { return }
+        do {
+            trash = try await APIClient(settings: settings).fetchTrash()
+        } catch {
+            fail(error)
+        }
+    }
+
+    func restore(ids: [String]) async {
+        do {
+            let reply = try await APIClient(settings: settings).restore(ids: ids)
+            trashNotice = reply.kept == 0 ? "" : "The inbox is full. \(reply.kept) stayed in Trash."
+            undo = nil
+            await loadTrash()
+        } catch {
+            fail(error)
+        }
+    }
+
+    func deleteForever(ids: [String]) async {
+        do {
+            try await APIClient(settings: settings).deleteForever(ids: ids)
+            trashNotice = ""
+            undo = nil
+            await loadTrash()
+        } catch {
+            fail(error)
         }
     }
 
@@ -139,4 +208,31 @@ final class AppModel {
         default: break
         }
     }
+}
+
+// What Clear all is about to move, and how to ask. Unread messages get a warning.
+struct ClearRequest {
+    let ids: [String]
+    let unread: Int
+    var hasTrash = true
+
+    var title: String { unread > 0 ? "Warning: unread messages" : "Clear all messages?" }
+
+    var message: String {
+        let fate = hasTrash
+            ? "All messages move to Trash. You can restore them for \(ServerMessage.keepDays) days."
+            : "This server has no Trash. The messages are deleted forever and you can never get them back."
+        guard unread > 0 else { return fate }
+        return "You haven't read \(unread == 1 ? "1 message" : "\(unread) messages"). \(fate)"
+    }
+
+    var button: String { unread > 0 ? "Clear all, including unread" : "Clear all" }
+}
+
+// A delete that can still be taken back.
+struct UndoOffer: Identifiable, Equatable {
+    let id = UUID()
+    let ids: [String]
+
+    var text: String { ids.count == 1 ? "1 message moved to Trash" : "\(ids.count) messages moved to Trash" }
 }

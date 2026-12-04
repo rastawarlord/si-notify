@@ -29,10 +29,10 @@ final class SIPushUITests: XCTestCase {
     func testSetupScreenExplainsAndChecksInput() {
         XCTAssertTrue(app.staticTexts["SI Push"].exists)
         XCTAssertTrue(app.buttons["Secure (https)"].isSelected, "secure by default")
-        app.buttons["Save"].tap()
+        app.buttons["Connect"].tap()
         XCTAssertTrue(app.staticTexts["Enter a server address that uses http or https."].waitForExistence(timeout: 5))
         type("example.com", into: app.textFields["Server address"])
-        app.buttons["Save"].tap()
+        app.buttons["Connect"].tap()
         XCTAssertTrue(app.staticTexts["Enter the pairing code."].waitForExistence(timeout: 5))
         scrollTo(containing("Notifications: asked only when"))
         scrollTo(containing("Local network: asked only if"))
@@ -42,12 +42,12 @@ final class SIPushUITests: XCTestCase {
         fillSetup(server, code: pairCode)
         XCTAssertTrue(app.buttons["Unsecured (http)"].isSelected, "a typed http:// moves the choice")
         XCTAssertTrue(containing("not secure and can't be trusted").exists)
-        app.buttons["Save"].tap()
+        app.buttons["Connect"].tap()
         let alert = app.alerts["Unsecure connection"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         alert.buttons["Cancel"].tap()
         XCTAssertTrue(app.textFields["Server address"].exists)
-        app.buttons["Save"].tap()
+        app.buttons["Connect"].tap()
         alert.buttons["Connect anyway"].tap()
         dismissSavePassword()
         XCTAssertTrue(app.staticTexts["SI Notifications"].waitForExistence(timeout: 10))
@@ -66,7 +66,7 @@ final class SIPushUITests: XCTestCase {
         unread.tap()
         XCTAssertTrue(app.navigationBars["Messages"].waitForExistence(timeout: 5), "the unread box opens Messages")
         XCTAssertTrue(app.staticTexts["Bubble check"].waitForExistence(timeout: 5))
-        let all = app.buttons["Acknowledge all"]
+        let all = app.buttons["Mark all read"]
         XCTAssertTrue(all.isEnabled)
         all.tap()
         wait(for: all, toSatisfy: "enabled == false")
@@ -75,14 +75,14 @@ final class SIPushUITests: XCTestCase {
     func testSwipeAcknowledgesOneMessage() throws {
         connect()
         openTab("Messages")
-        let all = app.buttons["Acknowledge all"]
+        let all = app.buttons["Mark all read"]
         if all.waitForExistence(timeout: 5), all.isEnabled { all.tap(); wait(for: all, toSatisfy: "enabled == false") }
         try post("/api/notify", ["title": "Swipe me"])
         pullToRefresh()
         let title = app.staticTexts["Swipe me"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10))
-        title.swipeLeft()
-        let acknowledge = app.buttons["Acknowledge"]
+        title.swipeRight()
+        let acknowledge = app.buttons["Mark read"]
         if acknowledge.waitForExistence(timeout: 3) { acknowledge.tap() }
         wait(for: all, toSatisfy: "enabled == false")
     }
@@ -94,16 +94,100 @@ final class SIPushUITests: XCTestCase {
         let title = app.staticTexts["Clear me"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         let clear = app.buttons["Clear all"].firstMatch
-        XCTAssertTrue(app.buttons["Acknowledge all"].exists, "both buttons are at the top")
+        XCTAssertTrue(app.buttons["Mark all read"].exists, "both buttons are at the top")
+        // Unread: a warning.
+        clear.tap()
+        let warning = app.alerts["Warning: unread messages"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 10))
+        XCTAssertTrue(warning.staticTexts.matching(NSPredicate(format: "label CONTAINS \"haven't read\"")).firstMatch.exists)
+        warning.buttons["Cancel"].tap()
+        XCTAssertTrue(title.exists)
+        // All read: the ordinary question.
+        app.buttons["Mark all read"].firstMatch.tap()
+        wait(for: app.buttons["Mark all read"].firstMatch, toSatisfy: "enabled == false")
         clear.tap()
         let alert = app.alerts["Clear all messages?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        alert.buttons["Clear all"].tap()
+        XCTAssertTrue(app.staticTexts["No messages."].waitForExistence(timeout: 10))
+        wait(for: clear, toSatisfy: "enabled == false")
+    }
+
+    func testDeleteUndoRestoreAndDeleteForever() throws {
+        try post("/api/notify", ["title": "Bring me back"])
+        connect()
+        openTab("Messages")
+        let title = app.staticTexts["Bring me back"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+
+        // Swipe to delete, then take it back.
+        title.swipeLeft()
+        let delete = app.buttons["Delete"]
+        if delete.waitForExistence(timeout: 3) { delete.tap() }
+        let undo = app.buttons["Undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        undo.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+
+        // Clear all, then restore from the trash.
+        app.buttons["Clear all"].firstMatch.tap()
+        app.alerts["Warning: unread messages"].buttons["Clear all, including unread"].tap()
+        XCTAssertTrue(app.staticTexts["No messages."].waitForExistence(timeout: 10))
+        app.buttons["Trash"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Trash"].waitForExistence(timeout: 5))
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertTrue(containing("days left").exists)
+        attach("Trash")
+        let restoreAll = app.buttons["Restore all"]
+        restoreAll.tap()
+        XCTAssertTrue(app.staticTexts["Trash is empty."].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        attach("Messages")
+
+        // Delete forever warns first.
+        title.swipeLeft()
+        if delete.waitForExistence(timeout: 3) { delete.tap() }
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        attach("Undo")
+        app.buttons["Trash"].firstMatch.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        let forever = app.buttons["Delete forever"].firstMatch
+        scrollTo(forever)
+        forever.tap()
+        let alert = app.alerts["Delete forever?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts["You can never get this message back."].exists)
+        attach("Delete forever")
         alert.buttons["Cancel"].tap()
         XCTAssertTrue(title.exists)
-        clear.tap()
-        alert.buttons["Clear all"].tap()
-        XCTAssertTrue(app.staticTexts["No messages yet."].waitForExistence(timeout: 10))
-        wait(for: clear, toSatisfy: "enabled == false")
+        app.buttons["Empty Trash"].tap()
+        alert.buttons["Delete forever"].tap()
+        XCTAssertTrue(app.staticTexts["Trash is empty."].waitForExistence(timeout: 10))
+        XCTAssertFalse(title.exists)
+    }
+
+    func testEveryTitleIsCentered() {
+        connect()
+        func centered(_ name: String, _ shot: String) {
+            let title = app.staticTexts.matching(identifier: "title").matching(NSPredicate(format: "label == %@", name)).firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 5), name)
+            XCTAssertEqual(title.frame.midX, app.frame.midX, accuracy: 2, name)
+            attach(shot)
+        }
+        centered("SI Notifications", "Home")
+        openTab("Messages")
+        centered("Messages", "Messages empty")
+        app.buttons["Trash"].firstMatch.tap()
+        centered("Trash", "Trash empty")
+        openTab("Settings")
+        centered("Settings", "Settings")
+        app.buttons["Display & Accessibility"].tap()
+        centered("Display", "Display")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        scrollTo(app.buttons["About"])
+        app.buttons["About"].tap()
+        centered("About", "About")
     }
 
     func testLinkInAMessageOpensStraightAway() throws {
@@ -215,27 +299,38 @@ final class SIPushUITests: XCTestCase {
         connect()
         scrollTo(containing("Computer"))
         scrollTo(containing("Up · "))
+        attach("Tunnel up")
+        let history = app.buttons["Check history"]
+        scrollTo(history)
+        history.tap()
+        XCTAssertTrue(app.navigationBars["Checks"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.datePickers.firstMatch.exists)
+        attach("Calendar")
+        scrollTo(containing("The app checks while it is open"))
+        XCTAssertTrue(containing("Connected").exists)
+        attach("Check times")
+        app.buttons["Done"].tap()
         openTab("Settings")
-        let toggle = app.switches["Find my server if its address changes"]
+        let toggle = app.switches["Follow address changes"]
         scrollTo(toggle)
         XCTAssertEqual(toggle.value as? String, "0", "off until you turn it on")
         toggle.switches.firstMatch.tap()
         wait(for: toggle, toSatisfy: "value == '1'")
-        scrollTo(app.buttons["Find new address now"])
-        scrollTo(app.buttons["Get a new address"])
-        app.buttons["Get a new address"].tap()
-        app.alerts["Get a new address?"].buttons["Cancel"].tap()
+        scrollTo(app.buttons["Search now"])
+        scrollTo(app.buttons["Replace address"])
+        app.buttons["Replace address"].tap()
+        app.alerts["Replace address?"].buttons["Cancel"].tap()
         scrollTo(containing("posts its address, encrypted"))
         toggle.switches.firstMatch.tap()
         wait(for: toggle, toSatisfy: "value == '0'")
-        wait(for: app.buttons["Get a new address"], toSatisfy: "exists == false")
+        wait(for: app.buttons["Replace address"], toSatisfy: "exists == false")
     }
 
     // MARK: Pairing code limit
 
     func testWrongCodePausesThenBlocks() {
         fillSetup(lockServer, code: "wrong-code")
-        app.buttons["Save"].tap()
+        app.buttons["Connect"].tap()
         app.alerts["Unsecure connection"].buttons["Connect anyway"].tap()
         dismissSavePassword()
         let paused = containing("Automatic checks are paused. Pull down")
@@ -251,6 +346,14 @@ final class SIPushUITests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    // Keeps a picture in the test results.
+    private func attach(_ name: String) {
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
 
     // On a simulator's first launch a tab tap can be ignored, so check the screen changed.
     private func openTab(_ name: String) {
@@ -280,7 +383,7 @@ final class SIPushUITests: XCTestCase {
 
     private func connect() {
         fillSetup(server, code: pairCode)
-        app.buttons["Save"].tap()
+        app.buttons["Connect"].tap()
         app.alerts["Unsecure connection"].buttons["Connect anyway"].tap()
         dismissSavePassword()
         XCTAssertTrue(app.staticTexts["SI Notifications"].waitForExistence(timeout: 10))
@@ -295,10 +398,14 @@ final class SIPushUITests: XCTestCase {
         app.alerts["Server address"].buttons["Save"].tap()
     }
 
+    // iOS may offer to save the code a while after Connect, later still on a busy computer.
     private func dismissSavePassword() {
-        for candidate in [app.buttons["Not Now"], springboard.buttons["Not Now"]] where candidate.waitForExistence(timeout: 3) {
-            candidate.tap()
-            return
+        let offers = [app.buttons["Not Now"], springboard.buttons["Not Now"]]
+        for _ in 0..<8 {
+            for offer in offers where offer.waitForExistence(timeout: 1) {
+                offer.tap()
+                return
+            }
         }
     }
 
