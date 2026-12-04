@@ -5,11 +5,11 @@ import os
 import sys
 
 ROOT = sys.argv[1]  # the SuperIntelligentPush project folder
-SOURCES = ["SuperIntelligentPushApp.swift", "Keychain.swift", "APIClient.swift", "Alerts.swift", "ContentView.swift", "AppModel.swift", "HomeView.swift", "SettingsView.swift", "ConnectionBubble.swift", "Accessibility.swift", "Links.swift"]
+SOURCES = ["SuperIntelligentPushApp.swift", "Keychain.swift", "APIClient.swift", "Alerts.swift", "ContentView.swift", "AppModel.swift", "HomeView.swift", "SettingsView.swift", "ConnectionBubble.swift", "Accessibility.swift", "Links.swift", "Finder.swift"]
 BUNDLE_ID = "local.superintelligentpush"
 # (target name, folder under Tests, source files, product type)
 TESTS = [
-    ("SuperIntelligentPushTests", "Unit", ["LogicTests.swift", "AppModelTests.swift"], "com.apple.product-type.bundle.unit-test"),
+    ("SuperIntelligentPushTests", "Unit", ["LogicTests.swift", "AppModelTests.swift", "FinderTests.swift"], "com.apple.product-type.bundle.unit-test"),
     ("SuperIntelligentPushUITests", "UI", ["SIPushUITests.swift"], "com.apple.product-type.bundle.ui-testing"),
 ]
 

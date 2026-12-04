@@ -46,10 +46,18 @@ def main():
 
     print("== App tests", flush=True)
     sys.path.insert(0, os.path.join(SERVER, "sender"))
+    import fake_tunnel
     from harness import PAIR, TOKEN, ServerCase
 
-    class Main(ServerCase):
-        pass
+    mailbox = fake_tunnel.Mailbox()
+
+    class Main(ServerCase):  # With a pretend tunnel and mailbox, so health and the finder can be tried.
+        @classmethod
+        def start_server(cls):
+            super().start_server(TUNNEL="quick", CLOUDFLARED=fake_tunnel.install(cls.dir),
+                                 TUNNEL_PATTERN=fake_tunnel.PATTERN, CHECK_SECONDS="2",
+                                 CHECK_CONTROL=cls.url + "/api/health", FINDER_MAILBOX=mailbox.url,
+                                 FAKE_TUNNEL_STATE=os.path.join(cls.dir, "tunnel-runs.json"))
 
     class Lock(ServerCase):  # Its own server, so blocking an address there affects nothing else.
         pass
@@ -82,6 +90,7 @@ def main():
     finally:
         for case in started:
             case.tearDownClass()
+        mailbox.close()
         subprocess.call(["xcrun", "simctl", "shutdown", device], stderr=subprocess.DEVNULL)
     sys.exit("FAILED: " + ", ".join(failed) if failed else 0)
 

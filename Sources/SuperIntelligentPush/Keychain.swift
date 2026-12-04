@@ -86,5 +86,6 @@ struct Settings {
     static func clear() {
         Keychain.delete(account: "serverURL")
         Keychain.delete(account: "pairCode")
+        Finder.clear()
     }
 }

@@ -2,6 +2,10 @@
 
 ## 2026-12-03
 
+- **Clear all** on Messages, next to **Acknowledge all**. It asks first, then deletes every message on the server.
+- Home shows the server's computer, whether it is being kept awake, and the tunnel's state and last check.
+- Settings > **Address finder**, off by default: the app follows the server to a new address, and can ask a quick tunnel for a new one.
+- About explains how to start the server with the computer.
 - An address that can't be used in **Change address** now shows an alert. The message used to appear below the bottom of the screen.
 - Tests: unit and UI tests for the app, and `python3 scripts/test.py` to run everything on a separate simulator.
 - Scrolling Home no longer runs the title under the clock and Dynamic Island.
@@ -37,4 +41,4 @@
 - Connection bubbles on Home: initials, status dot (green, yellow, red), sender name, faded Offline state, adjustable offline time.
 - Settings > Display & Accessibility: text size, font style, bold, appearance, accent color, high contrast, status symbols, color-blind colors, reduce motion, reset.
 
-Verified in the iOS 26.5 simulator only. Not yet run on a physical iPhone or against a real server from the app.
+Verified in the iOS 26.5 simulator only. Not yet run on a physical iPhone.

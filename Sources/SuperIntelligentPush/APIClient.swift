@@ -26,6 +26,42 @@ struct MessagesResponse: Codable {
     let unacked: Int
     let messages: [ServerMessage]
     var connections: [Connection]? = nil  // Missing from older servers.
+    var server: ServerInfo? = nil
+}
+
+// The computer the server runs on, and the health of its address.
+struct ServerInfo: Codable, Equatable {
+    struct Tunnel: Codable, Equatable {
+        let mode: String   // quick, external or none
+        let state: String  // up, starting, down or off
+        var checkedAt: String? = nil
+    }
+    struct FinderState: Codable, Equatable {
+        let enabled: Bool
+        let available: Bool
+    }
+    let name: String
+    let keepsAwake: Bool
+    let tunnel: Tunnel
+    let finder: FinderState
+
+    // "Up · 5:20 PM"
+    var tunnelText: String {
+        let checked = tunnel.checkedAt.flatMap(parseISODate)
+        return [tunnel.state.capitalized, checked?.formatted(date: .omitted, time: .shortened)]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+struct FinderReply: Codable {
+    let enabled: Bool
+    var url: String? = nil
+    var key: String? = nil
+
+    var finder: Finder? {
+        guard enabled, let url, let mailbox = URL(string: url), let key, let data = Data(base64Encoded: key) else { return nil }
+        return Finder(mailbox: mailbox, key: data)
+    }
 }
 
 // An AI tool or script that has reported in to the server.
@@ -91,15 +127,35 @@ struct APIClient {
     }
 
     func acknowledge(ids: [String] = [], all: Bool = false) async throws {
-        var request = URLRequest(url: settings.serverURL.appendingPathComponent("api/messages/ack"))
+        _ = try await post("api/messages/ack", ["ids": ids, "all": all])
+    }
+
+    // Deletes every message on the server.
+    func clearMessages() async throws {
+        _ = try await post("api/messages/clear", [:])
+    }
+
+    // Turns the address finder on or off; nil only asks how it is set.
+    func finder(enabled: Bool? = nil) async throws -> FinderReply {
+        let data = try await post("api/finder", enabled.map { ["enabled": $0] } ?? [:])
+        return try JSONDecoder().decode(FinderReply.self, from: data)
+    }
+
+    func requestNewAddress() async throws {
+        _ = try await post("api/tunnel/restart", [:])
+    }
+
+    private func post(_ path: String, _ fields: [String: Any]) async throws -> Data {
+        var request = URLRequest(url: settings.serverURL.appendingPathComponent(path))
         request.httpMethod = "POST"
         request.timeoutInterval = 15
         request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.httpBody = try JSONSerialization.data(
-            withJSONObject: ["pairCode": settings.pairCode, "ids": ids, "all": all]
-        )
-        let (_, response) = try await URLSession.shared.data(for: request)
+        var body = fields
+        body["pairCode"] = settings.pairCode
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (data, response) = try await URLSession.shared.data(for: request)
         try check(response)
+        return data
     }
 
     private func check(_ response: URLResponse) throws {

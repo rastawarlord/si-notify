@@ -73,8 +73,21 @@ struct HomeView: View {
                         .font(.footnote)
                         .detailText()
                 }
+                if !model.notice.isEmpty {
+                    Text(model.notice).font(.footnote).detailText()
+                }
+                // Only while the server answers: older news could mislead.
+                if model.error.isEmpty, let server = model.server {
+                    LabeledContent("Computer", value: server.keepsAwake ? "\(server.name) · staying awake" : server.name)
+                    if server.tunnel.mode != "none" {
+                        LabeledContent("Tunnel") {
+                            Text(server.tunnelText).foregroundStyle(server.tunnel.state == "up" ? Color.secondary : Color.orange)
+                        }
+                    }
+                }
                 if let updated = model.lastUpdated {
-                    LabeledContent("Last checked", value: updated.formatted(date: .omitted, time: .shortened))
+                    LabeledContent(model.error.isEmpty ? "Last checked" : "Last reached",
+                                   value: updated.formatted(date: .omitted, time: .shortened))
                 }
             }
         }

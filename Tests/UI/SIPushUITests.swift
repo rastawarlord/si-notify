@@ -87,6 +87,25 @@ final class SIPushUITests: XCTestCase {
         wait(for: all, toSatisfy: "enabled == false")
     }
 
+    func testClearAllAsksFirstAndEmptiesTheList() throws {
+        try post("/api/notify", ["title": "Clear me"])
+        connect()
+        openTab("Messages")
+        let title = app.staticTexts["Clear me"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        let clear = app.buttons["Clear all"].firstMatch
+        XCTAssertTrue(app.buttons["Acknowledge all"].exists, "both buttons are at the top")
+        clear.tap()
+        let alert = app.alerts["Clear all messages?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(title.exists)
+        clear.tap()
+        alert.buttons["Clear all"].tap()
+        XCTAssertTrue(app.staticTexts["No messages yet."].waitForExistence(timeout: 10))
+        wait(for: clear, toSatisfy: "enabled == false")
+    }
+
     func testLinkInAMessageOpensStraightAway() throws {
         try post("/api/notify", ["title": "Link check", "body": "\(server)/api/health"])
         connect()
@@ -188,6 +207,28 @@ final class SIPushUITests: XCTestCase {
         let allow = springboard.buttons["Allow"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }
         XCTAssertTrue(containing("Test alert sent").waitForExistence(timeout: 10))
+    }
+
+    // MARK: Server health and the address finder
+
+    func testServerHealthAndAddressFinder() {
+        connect()
+        scrollTo(containing("Computer"))
+        scrollTo(containing("Up · "))
+        openTab("Settings")
+        let toggle = app.switches["Find my server if its address changes"]
+        scrollTo(toggle)
+        XCTAssertEqual(toggle.value as? String, "0", "off until you turn it on")
+        toggle.switches.firstMatch.tap()
+        wait(for: toggle, toSatisfy: "value == '1'")
+        scrollTo(app.buttons["Find new address now"])
+        scrollTo(app.buttons["Get a new address"])
+        app.buttons["Get a new address"].tap()
+        app.alerts["Get a new address?"].buttons["Cancel"].tap()
+        scrollTo(containing("posts its address, encrypted"))
+        toggle.switches.firstMatch.tap()
+        wait(for: toggle, toSatisfy: "value == '0'")
+        wait(for: app.buttons["Get a new address"], toSatisfy: "exists == false")
     }
 
     // MARK: Pairing code limit

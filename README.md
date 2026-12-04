@@ -5,7 +5,9 @@ Native companion to the super-intelligent-push server (`~/Documents/super-intell
 ## Status: phase 1
 
 - Setup screen: server address and pairing code, stored in the Keychain.
-- Message list, newest first, polled every 20 seconds, with per-message and "all" acknowledge.
+- Message list, newest first, polled every 20 seconds, with per-message and "all" acknowledge, and **Clear all**, which deletes every message on the server after asking.
+- Home shows which computer the server is on, whether it is being kept awake, and the tunnel's state.
+- Settings > **Address finder** (off by default) lets the app follow the server to a new address, and ask for a new one. `Finder.swift` does the checking. See the server README for what is posted where.
 - Local test alert with an **Acknowledge** action.
 - App icon, drawn by `scripts/make_icon.swift` into `Sources/SuperIntelligentPush/Assets.xcassets`.
 - Secure by default: addresses are `https` unless `http://` is typed. `http` works but is labelled unsecured and needs **Connect anyway**.
@@ -45,7 +47,8 @@ Not covered by tests: a physical iPhone, the notification's Acknowledge button, 
 
 ## Notes
 
-- The secure server address is the tunnel address. It changes when the tunnel restarts: choose **Forget server and code** and enter the new one.
+- The secure server address is the tunnel address. It changes when the tunnel restarts: turn on the address finder beforehand, or use Settings > Server > **Change address**.
+- The finder's key is kept in the Keychain, and **Forget server and code** removes it. A found address is used only after the server there proves it holds that key.
 - The app talks to the server over `http` or `https` only.
 - Before App Store review: `Info.plist` allows `http` (`NSAllowsArbitraryLoads`), which Apple asks you to justify.
 - Links in messages all open on tap, any protocol, with no checking (`Links.swift`).

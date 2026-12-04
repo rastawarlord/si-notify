@@ -51,11 +51,13 @@ struct MainTabs: View {
                 .tabItem { Label("Messages", systemImage: "tray") }
                 .badge(model.unacked)
                 .tag(Tab.messages)
-            NavigationStack { SettingsView(settings: model.settings, onChange: onChange, onSignOut: onSignOut) }
+            NavigationStack { SettingsView(model: model, onChange: onChange, onSignOut: onSignOut) }
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(Tab.settings)
         }
         .task {
+            let code = model.settings.pairCode
+            model.onMoved = { onChange(Settings(serverURL: $0, pairCode: code)) }
             // Poll while the app is open.
             while !Task.isCancelled {
                 await model.poll()
@@ -216,6 +218,7 @@ struct SetupView: View {
 // All messages, newest first.
 struct MessagesView: View {
     let model: AppModel
+    @State private var confirmingClear = false
 
     var body: some View {
         List {
@@ -254,10 +257,18 @@ struct MessagesView: View {
         }
         .navigationTitle("Messages")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button("Clear all") { confirmingClear = true }
+                    .disabled(model.messages.isEmpty)
                 Button("Acknowledge all") { model.acknowledge(all: true) }
                     .disabled(model.unacked == 0)
             }
+        }
+        .alert("Clear all messages?", isPresented: $confirmingClear) {
+            Button("Clear all", role: .destructive) { model.clearMessages() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This deletes every message from your server. It can't be undone.")
         }
         .refreshable { await model.refresh() }
     }

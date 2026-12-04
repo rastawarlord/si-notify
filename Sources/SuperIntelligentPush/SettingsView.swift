@@ -18,10 +18,12 @@ enum Appearance: String, CaseIterable, Identifiable {
 }
 
 struct SettingsView: View {
-    let settings: Settings
+    let model: AppModel
     var onChange: (Settings) -> Void
     var onSignOut: () -> Void
 
+    private var settings: Settings { model.settings }
+    @State private var confirmingNewAddress = false
     @State private var unsecureURL: URL?  // An http address waiting for "Connect anyway".
     @State private var editingAddress = false
     @State private var newAddress = ""
@@ -93,8 +95,17 @@ struct SettingsView: View {
             } header: {
                 Text("Server")
             }
+            if model.finder != nil || model.server?.finder.available == true {
+                finderSection
+            }
         }
         .navigationTitle("Settings")
+        .alert("Get a new address?", isPresented: $confirmingNewAddress) {
+            Button("Get new address") { Task { await model.requestNewAddress() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The server restarts its tunnel. This app follows. Anything else using the old address needs the new one.")
+        }
         .alert("Server address", isPresented: $editingAddress) {
             TextField("Server address", text: $newAddress)
                 .keyboardType(.URL)
@@ -126,6 +137,28 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text(UnsecureWarning.message)
+        }
+    }
+
+    private var finderSection: some View {
+        Section {
+            Toggle("Find my server if its address changes", isOn: Binding(
+                get: { model.server?.finder.enabled ?? (model.finder != nil) },
+                set: { on in Task { await model.setFinder(on) } }
+            ))
+            if model.finder != nil {
+                Button("Find new address now") { Task { await model.findServer(forced: true) } }
+                if model.server?.tunnel.mode == "quick" {
+                    Button("Get a new address") { confirmingNewAddress = true }
+                }
+            }
+            if !model.notice.isEmpty {
+                Text(model.notice).font(.footnote).detailText()
+            }
+        } header: {
+            Text("Address finder")
+        } footer: {
+            Text("Your server posts its address, encrypted, to a public message service (ntfy.sh unless the server is set otherwise). Only your server and this app can read it.")
         }
     }
 
@@ -177,6 +210,11 @@ struct AboutView: View {
             Section("The risk") {
                 UnsecureWarning()
                 Text("Use an unsecured connection only on a network you trust. Never use it on public or shared Wi-Fi. To switch between https and http, or to change the address, use Server in Settings.")
+            }
+            Section("Start with your computer") {
+                Text("So the server and its tunnel come back after a restart, run this once in the server folder:")
+                command("npm run service:install")
+                Text("Then turn on Find my server in Settings, so this app can follow the new tunnel address.")
             }
             Section("Wrong pairing codes") {
                 Text("After 5 wrong tries from one address, your server blocks that address for 5 hours. To lift the block sooner, run this in the server folder:")
