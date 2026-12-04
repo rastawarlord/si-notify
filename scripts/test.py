@@ -8,6 +8,7 @@
 The app tests run on their own simulator, "SI Notify Tests" (created the first time), against throwaway
 copies of the server with made-up secrets. Your simulator, real server and phones are not touched.
 The server repo is expected next to this one; set SI_SERVER_DIR if it is somewhere else.
+To run beside another test run, give this one its own simulator and folder: SI_TEST_DEVICE="SI Notify Two".
 """
 
 import json
@@ -18,7 +19,10 @@ import sys
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVER = os.path.abspath(os.environ.get("SI_SERVER_DIR") or os.path.join(APP, "..", "si-notify-server"))
-DEVICE, MODEL = "SI Notify Tests", "iPhone 17 Pro"
+MODEL = "iPhone 17 Pro"
+DEVICE = os.environ.get("SI_TEST_DEVICE") or "SI Notify Tests"
+# A second simulator gets its own build folder and log, so two runs don't overwrite each other.
+NAME = "test" if DEVICE == "SI Notify Tests" else "test-" + "".join(c if c.isalnum() else "-" for c in DEVICE)
 
 
 def test_device():
@@ -28,6 +32,17 @@ def test_device():
             if device["name"] == DEVICE:
                 return device["udid"]
     return subprocess.check_output(["xcrun", "simctl", "create", DEVICE, MODEL], text=True).strip()
+
+
+def quiet_photo_analysis(device):
+    """The simulator's photo analysis can take several processors for hours and make screen tests time out.
+
+    Nothing in the app uses it, so it is switched off on the test simulator only.
+    """
+    for domain in ("system", "user/foreground"):
+        for action in ("disable", "bootout"):
+            subprocess.call(["xcrun", "simctl", "spawn", device, "launchctl", action, domain + "/com.apple.mediaanalysisd"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def main():
@@ -68,6 +83,7 @@ def main():
 
     device = test_device()
     subprocess.call(["xcrun", "simctl", "bootstatus", device, "-b"], stdout=subprocess.DEVNULL)
+    quiet_photo_analysis(device)
     started = []
     try:
         for case in (Main, Lock):
@@ -78,9 +94,9 @@ def main():
                    TEST_RUNNER_SI_TEST_PAIR=PAIR, TEST_RUNNER_SI_TEST_TOKEN=TOKEN)
         command = ["xcodebuild", "test", "-project", "SINotify.xcodeproj",
                    "-scheme", "SINotify", "-destination", "id=" + device,
-                   "-derivedDataPath", "build/test", "-parallel-testing-enabled", "NO"] + extra
+                   "-derivedDataPath", "build/" + NAME, "-parallel-testing-enabled", "NO"] + extra
         os.makedirs(os.path.join(APP, "build"), exist_ok=True)
-        log = os.path.join(APP, "build", "test.log")
+        log = os.path.join(APP, "build", NAME + ".log")
         with open(log, "w") as out:
             code = subprocess.call(command, cwd=APP, env=env, stdout=out, stderr=subprocess.STDOUT)
         with open(log, errors="replace") as out:

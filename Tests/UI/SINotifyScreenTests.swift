@@ -520,14 +520,15 @@ final class SINotifyScreenTests: XCTestCase {
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         alert.buttons["Connect anyway"].tap()
         openTab("Settings")
-        XCTAssertTrue(containing(other).waitForExistence(timeout: 10))
+        // The list only builds the rows near the screen, and the address is below the first ones.
+        scrollTo(containing(other))
 
         // Switching to https keeps the address and needs no warning.
         scrollTo(app.buttons["Secure (https)"])
         app.buttons["Secure (https)"].tap()
         openTab("Settings")
         let secured = other.replacingOccurrences(of: "http://", with: "https://")
-        XCTAssertTrue(containing(secured).waitForExistence(timeout: 10))
+        scrollTo(containing(secured))
         XCTAssertFalse(alert.exists)
 
         // Back to http asks first, and Cancel keeps https.
