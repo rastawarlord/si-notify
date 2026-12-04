@@ -5,7 +5,7 @@ import os
 import sys
 
 ROOT = sys.argv[1]  # the SINotify project folder
-SOURCES = ["SINotifyApp.swift", "Keychain.swift", "APIClient.swift", "Alerts.swift", "ContentView.swift", "AppModel.swift", "HomeView.swift", "SettingsView.swift", "ConnectionBubble.swift", "Accessibility.swift", "Links.swift", "Finder.swift", "Screens.swift", "MessagesView.swift", "CheckHistory.swift"]
+SOURCES = ["SINotifyApp.swift", "Keychain.swift", "APIClient.swift", "Alerts.swift", "ContentView.swift", "AppModel.swift", "HomeView.swift", "SettingsView.swift", "ConnectionBubble.swift", "Accessibility.swift", "Links.swift", "Finder.swift", "Screens.swift", "MessagesView.swift", "CheckHistory.swift", "MessageFilter.swift"]
 BUNDLE_ID = "local.sinotify"
 # (target name, folder under Tests, source files, product type)
 TESTS = [

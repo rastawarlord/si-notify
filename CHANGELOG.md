@@ -1,5 +1,10 @@
 # Changelog (iPhone app)
 
+## 2026-12-04
+
+- Search and filter in Messages: search the title, text and sender, show unread only or one sender. While filtering, **Select all**, **Mark shown read** and **Clear shown** leave hidden messages alone. Clearing part of the list needs a server with a Trash.
+- `docs/test-cases.md` lists what each feature should do and what checks it.
+
 ## 2026-12-03
 
 - Select one or more messages, in any order, in Messages (**Mark read**, **Delete**) and in Trash (**Restore**, **Delete forever**). Deleting unread ones asks first. Very long lists are sent to the server in parts.

@@ -212,6 +212,72 @@ final class SINotifyScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Pick two"].exists)
     }
 
+    func testSearchAndFilterMessages() throws {
+        // Names of its own, so messages left by earlier runs on the same server don't count.
+        let tag = String(UUID().uuidString.prefix(6)).lowercased()
+        let zebraTitle = "Zebra \(tag)", yakTitle = "Yak \(tag)", yakSender = "Mac - Yak \(tag)"
+        try post("/api/notify", ["title": zebraTitle, "source": "Linux - Zed \(tag)"])
+        try post("/api/notify", ["title": yakTitle, "source": yakSender])
+        connect()
+        openTab("Messages")
+        let zebra = app.staticTexts[zebraTitle].firstMatch
+        let yak = app.staticTexts[yakTitle].firstMatch
+        XCTAssertTrue(zebra.waitForExistence(timeout: 10))
+        let search = app.textFields["Search messages"]
+        let showing = app.staticTexts.matching(identifier: "showing").firstMatch
+
+        // Search.
+        type("zebra \(tag)\n", into: search)
+        wait(for: yak, toSatisfy: "exists == false")
+        XCTAssertTrue(zebra.exists)
+        XCTAssertTrue(showing.label.hasPrefix("Showing 1 of "))
+        XCTAssertTrue(app.buttons["Mark shown read"].exists)
+        attach("Search")
+        app.buttons["Clear search"].tap()
+        XCTAssertTrue(yak.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Mark all read"].exists)
+
+        type("nothing like this\n", into: search)
+        XCTAssertTrue(app.staticTexts["No messages match."].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Clear shown"].isEnabled)
+        app.buttons["Clear filters"].tap()
+        XCTAssertTrue(zebra.waitForExistence(timeout: 5))
+
+        // Filter by sender.
+        app.buttons["Filter"].tap()
+        app.buttons[yakSender].tap()
+        wait(for: zebra, toSatisfy: "exists == false")
+        XCTAssertTrue(yak.exists)
+        XCTAssertEqual(app.buttons["Filter"].value as? String, "On")
+        attach("Filtered by sender")
+
+        // Select all takes only what is shown.
+        app.navigationBars["Messages"].buttons["Select"].tap()
+        app.buttons["Select all"].tap()
+        wait(for: app.staticTexts.matching(identifier: "selected").firstMatch, toSatisfy: "label == '1 selected'")
+        app.navigationBars["Messages"].buttons["Done"].tap()
+        wait(for: app.buttons["Select all"], toSatisfy: "exists == false")
+
+        // Unread only.
+        app.buttons["Mark shown read"].tap()
+        wait(for: app.buttons["Mark shown read"], toSatisfy: "enabled == false")
+        app.buttons["Filter"].tap()
+        app.buttons["Unread only"].tap()
+        XCTAssertTrue(app.staticTexts["No messages match."].waitForExistence(timeout: 5))
+        app.buttons["Clear filters"].tap()
+
+        // Clear shown leaves the rest.
+        type("yak \(tag)\n", into: search)
+        app.buttons["Clear shown"].tap()
+        let alert = app.alerts["Clear the messages shown?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        alert.buttons["Clear shown"].tap()
+        XCTAssertTrue(app.staticTexts["No messages match."].waitForExistence(timeout: 10))
+        app.buttons["Clear filters"].tap()
+        XCTAssertTrue(zebra.waitForExistence(timeout: 10))
+        XCTAssertFalse(yak.exists)
+    }
+
     func testEveryTitleIsCentered() {
         connect()
         func centered(_ name: String, _ shot: String) {

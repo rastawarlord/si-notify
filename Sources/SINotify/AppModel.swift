@@ -132,10 +132,13 @@ final class AppModel {
     }
 
     // Looks for new messages first, so the question counts what is really there.
-    func prepareClear() async -> ClearRequest? {
+    // With a filter on, only the messages it shows are cleared.
+    func prepareClear(matching filter: MessageFilter = MessageFilter()) async -> ClearRequest? {
         await refresh()
-        guard error.isEmpty, !messages.isEmpty else { return nil }
-        return ClearRequest(ids: messages.map(\.id), unread: unacked, hasTrash: hasTrash)
+        let found = filter.apply(messages)
+        guard error.isEmpty, !found.isEmpty, hasTrash || !filter.isOn else { return nil }
+        return ClearRequest(ids: found.map(\.id), unread: filter.isOn ? found.filter { !$0.acked }.count : unacked,
+                            hasTrash: hasTrash, shownOnly: filter.isOn)
     }
 
     func clearMessages(_ request: ClearRequest) {
@@ -226,25 +229,29 @@ struct ClearRequest {
     let unread: Int
     var hasTrash = true
     var selected = false  // Chosen messages, not all of them.
+    var shownOnly = false  // The messages a search or filter shows, not all of them.
 
-    var title: String { unread > 0 ? "Warning: unread messages" : "Clear all messages?" }
+    var title: String { unread > 0 ? "Warning: unread messages" : shownOnly ? "Clear the messages shown?" : "Clear all messages?" }
 
     var message: String {
+        let one = ids.count == 1 && (selected || shownOnly)
         let moving: String
-        if !selected {
-            moving = "All messages move"
+        if selected {
+            moving = one ? "The selected message moves" : "The \(ids.count) selected messages move"
+        } else if shownOnly {
+            moving = one ? "The message shown moves" : "The \(ids.count) messages shown move"
         } else {
-            moving = ids.count == 1 ? "The selected message moves" : "The \(ids.count) selected messages move"
+            moving = "All messages move"
         }
         let fate = hasTrash
-            ? "\(moving) to Trash. You can restore \(selected && ids.count == 1 ? "it" : "them") for \(ServerMessage.keepDays) days."
+            ? "\(moving) to Trash. You can restore \(one ? "it" : "them") for \(ServerMessage.keepDays) days."
             : "This server has no Trash. The messages are deleted forever and you can never get them back."
         guard unread > 0 else { return fate }
         return "You haven't read \(unread == 1 ? "1 message" : "\(unread) messages"). \(fate)"
     }
 
     var button: String {
-        let action = selected ? "Delete" : "Clear all"
+        let action = selected ? "Delete" : shownOnly ? "Clear shown" : "Clear all"
         return unread > 0 ? "\(action), including unread" : action
     }
 }

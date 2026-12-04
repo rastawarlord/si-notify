@@ -311,4 +311,84 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(message.trashTimeLeft(now: deleted), "30 days left")
         XCTAssertEqual(message.trashTimeLeft(now: deleted.addingTimeInterval(29.5 * 86400)), "1 day left")
     }
+
+    // MARK: Search and filter
+
+    private func note(_ id: String, _ title: String, _ body: String = "", from source: String? = nil, read: Bool = false) -> ServerMessage {
+        ServerMessage(id: id, title: title, body: body, createdAt: "", acked: read, source: source)
+    }
+
+    private var inbox: [ServerMessage] {
+        [note("1", "Build finished", "All tests passed", from: "Mac - Builder"),
+         note("2", "Backup failed", "Disk is full", from: "Linux - Backup", read: true),
+         note("3", "Café order", from: "Mac - Builder", read: true),
+         note("4", "No sender")]
+    }
+
+    private func found(_ filter: MessageFilter) -> [String] { filter.apply(inbox).map(\.id) }
+
+    func testNoFilterShowsEverything() {
+        XCTAssertFalse(MessageFilter().isOn)
+        XCTAssertFalse(MessageFilter(text: "  \n ").isOn, "spaces alone are not a search")
+        XCTAssertEqual(found(MessageFilter(text: "   ")), ["1", "2", "3", "4"])
+    }
+
+    func testSearchLooksAtTitleTextAndSender() {
+        XCTAssertEqual(found(MessageFilter(text: "finished")), ["1"])
+        XCTAssertEqual(found(MessageFilter(text: "disk")), ["2"])
+        XCTAssertEqual(found(MessageFilter(text: "builder")), ["1", "3"])
+        XCTAssertEqual(found(MessageFilter(text: "nothing like this")), [])
+    }
+
+    func testSearchIgnoresCapitalsAndAccentsAndNeedsEveryWord() {
+        XCTAssertEqual(found(MessageFilter(text: "CAFE")), ["3"])
+        XCTAssertEqual(found(MessageFilter(text: "passed  build")), ["1"], "any order, in different places")
+        XCTAssertEqual(found(MessageFilter(text: "build full")), [])
+    }
+
+    func testFiltersCombine() {
+        XCTAssertEqual(found(MessageFilter(unreadOnly: true)), ["1", "4"])
+        XCTAssertEqual(found(MessageFilter(sender: "Mac - Builder")), ["1", "3"])
+        XCTAssertEqual(found(MessageFilter(unreadOnly: true, sender: "Mac - Builder")), ["1"])
+        XCTAssertEqual(found(MessageFilter(text: "order", unreadOnly: true, sender: "Mac - Builder")), [])
+    }
+
+    func testSenderMenuListsEachOnceAndKeepsTheChosenOne() {
+        XCTAssertEqual(MessageFilter().senders(in: inbox), ["Linux - Backup", "Mac - Builder"])
+        XCTAssertEqual(MessageFilter(sender: "Gone").senders(in: inbox), ["Gone", "Linux - Backup", "Mac - Builder"])
+    }
+
+    func testSelectionNeverReachesHiddenMessages() {
+        var selection = Selection()
+        selection.start()
+        selection.choose(inbox)
+        XCTAssertEqual(selection.chosen(from: MessageFilter(sender: "Mac - Builder").apply(inbox)).map(\.id), ["1", "3"])
+    }
+
+    func testClearingWhileFilteredTouchesOnlyWhatIsShown() async throws {
+        StubServer.bodies["/api/messages"] = Self.several
+        await model.refresh()
+        let title = try XCTUnwrap(model.messages.first { $0.id == "c" }).title
+        let prepared = await model.prepareClear(matching: MessageFilter(text: title))
+        let request = try XCTUnwrap(prepared)
+        XCTAssertEqual(request.ids, ["c"])
+        XCTAssertEqual(request.title, "Clear the messages shown?")
+        XCTAssertEqual(request.message, "The message shown moves to Trash. You can restore it for 30 days.")
+        XCTAssertEqual(request.button, "Clear shown")
+    }
+
+    func testClearingUnreadShownMessagesWarns() {
+        let request = ClearRequest(ids: ["1", "4"], unread: 2, shownOnly: true)
+        XCTAssertEqual(request.title, "Warning: unread messages")
+        XCTAssertEqual(request.message, "You haven't read 2 messages. The 2 messages shown move to Trash. You can restore them for 30 days.")
+        XCTAssertEqual(request.button, "Clear shown, including unread")
+    }
+
+    func testNothingToClearWhenNothingMatchesOrThereIsNoTrash() async {
+        await model.refresh()
+        let unmatched = await model.prepareClear(matching: MessageFilter(text: "zzz"))
+        XCTAssertNil(unmatched)
+        let withoutTrash = await model.prepareClear(matching: MessageFilter(text: "Done"))
+        XCTAssertNil(withoutTrash, "an old server is never asked to clear part of the list")
+    }
 }

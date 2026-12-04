@@ -12,6 +12,7 @@ Native companion to the si-notify server (`~/Documents/si-notify-server`). Shows
 - The calendar button on the **Last checked** line lists every check of a chosen day, connected or failed. The device keeps 30 days, at most 20,000 (`CheckHistory.swift`).
 - Trash: deleted and cleared messages go to a trash on the server for 30 days, with **Undo** right after, **Restore**, and **Delete forever**, which warns that there is no way back. `MessagesView.swift` has both screens.
 - **Select** in Messages or Trash chooses any number of messages, next to each other or not.
+- Search and filter in Messages (`MessageFilter.swift`): words in the title, text or sender, unread only, one sender. While on, **Select all**, **Mark shown read** and **Clear shown** touch only the messages shown.
 - Every screen has the same centered title (`Screens.swift`).
 - Home shows which computer the server is on, whether it is being kept awake, and the tunnel's state.
 - Settings > **Address finder** (off by default) lets the app follow the server to a new address, and ask for a new one. `Finder.swift` does the checking. See the server README for what is posted where.
@@ -43,7 +44,7 @@ Command-line check (signed to run locally; an unsigned build cannot save to the 
 
 Runs the server and sender tests, then the app's unit tests (`Tests/Unit`) and UI tests (`Tests/UI`) on a separate simulator, **SI Notify Tests**, against throwaway servers with made-up secrets. `--skip-server` runs the app tests only; other arguments go to `xcodebuild`. The server repo must sit next to this one (or set `SI_SERVER_DIR`). In Xcode, Product > Test runs the unit tests; the UI tests are skipped there. The full log is `build/test.log`.
 
-Not covered by tests: a physical iPhone, the notification's Acknowledge button, and whether the connection is marked unsecured for a sender on another computer.
+Each feature's test cases are in `docs/test-cases.md`. Not covered by tests: a physical iPhone, the notification's Acknowledge button, and whether the connection is marked unsecured for a sender on another computer.
 
 ## Layout
 

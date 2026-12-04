@@ -5,8 +5,11 @@ struct MessagesView: View {
     let model: AppModel
     @State private var clearing: ClearRequest?  // Waiting for the user's answer.
     @State private var selection = Selection()
+    @State private var filter = MessageFilter()
 
-    private var chosen: [ServerMessage] { selection.chosen(from: model.messages) }
+    private var shown: [ServerMessage] { filter.apply(model.messages) }
+    // Only what is on screen can be acted on, so nothing hidden by a filter is touched.
+    private var chosen: [ServerMessage] { selection.chosen(from: shown) }
 
     var body: some View {
         List {
@@ -14,17 +17,42 @@ struct MessagesView: View {
                 ScreenTitle("Messages")
                 if selection.isOn {
                     ButtonPair {
-                        Button { selection.choose(model.messages) } label: { PairLabel(text: "Select all", symbol: "checkmark.circle") }
-                            .disabled(chosen.count == model.messages.count)
+                        Button { selection.choose(shown) } label: { PairLabel(text: "Select all", symbol: "checkmark.circle") }
+                            .disabled(chosen.count == shown.count)
                         Button { selection.start() } label: { PairLabel(text: "Select none", symbol: "circle") }
                             .disabled(chosen.isEmpty)
                     }
                 } else {
                     ButtonPair {
-                        Button { model.acknowledge(all: true) } label: { PairLabel(text: "Mark all read", symbol: "checkmark") }
-                            .disabled(model.unacked == 0)
-                        Button { Task { clearing = await model.prepareClear() } } label: { PairLabel(text: "Clear all", symbol: "xmark.bin") }
-                            .disabled(model.messages.isEmpty || model.isPaused)
+                        // While searching or filtering, these two work on what is shown.
+                        Button {
+                            if filter.isOn {
+                                model.acknowledge(ids: shown.filter { !$0.acked }.map(\.id))
+                            } else {
+                                model.acknowledge(all: true)
+                            }
+                        } label: { PairLabel(text: filter.isOn ? "Mark shown read" : "Mark all read", symbol: "checkmark") }
+                            .disabled(filter.isOn ? shown.allSatisfy(\.acked) : model.unacked == 0)
+                        Button { Task { clearing = await model.prepareClear(matching: filter) } } label: {
+                            PairLabel(text: filter.isOn ? "Clear shown" : "Clear all", symbol: "xmark.bin")
+                        }
+                        // An older server without a trash can only be trusted to clear everything.
+                        .disabled(shown.isEmpty || model.isPaused || (filter.isOn && !model.hasTrash))
+                    }
+                }
+            }
+            if !model.messages.isEmpty || filter.isOn {
+                Section {
+                    FilterBar(filter: $filter, senders: filter.senders(in: model.messages))
+                    if filter.isOn {
+                        HStack {
+                            Text("Showing \(shown.count) of \(model.messages.count)").font(.footnote).detailText()
+                                .accessibilityIdentifier("showing")
+                            Spacer()
+                            Button("Clear filters") { filter = MessageFilter() }
+                                .font(.footnote)
+                                .buttonStyle(.borderless)
+                        }
                     }
                 }
             }
@@ -32,8 +60,10 @@ struct MessagesView: View {
                 Text(model.error).foregroundStyle(.red)
             } else if model.messages.isEmpty {
                 Text("No messages.").frame(maxWidth: .infinity).detailText()
+            } else if shown.isEmpty {
+                Text("No messages match.").frame(maxWidth: .infinity).detailText()
             }
-            ForEach(model.messages) { message in
+            ForEach(shown) { message in
                 if selection.isOn {
                     SelectableMessage(isSelected: selection.ids.contains(message.id), toggle: { selection.toggle(message.id) }) {
                         MessageText(message: message)
@@ -54,6 +84,7 @@ struct MessagesView: View {
             }
         }
         .centeredTitleScreen("Messages")
+        .scrollDismissesKeyboard(.immediately)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button(selection.isOn ? "Done" : "Select") {
