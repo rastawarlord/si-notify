@@ -1,0 +1,3 @@
+# False positive, checked 2026-12-04: a made-up value in the triage test, used to prove that the
+# warning never repeats what it found.
+c1a51e5331d929587ea1a809132d19875f177083:.github/scripts/test_triage.py:generic-api-key:24

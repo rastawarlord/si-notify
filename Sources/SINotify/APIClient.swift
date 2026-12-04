@@ -218,6 +218,20 @@ func connectionProblem(_ error: Error) -> String {
     }
 }
 
+// No redirect is followed: it could carry the pairing code to another address, or from https to http.
+// The 3xx answer comes back as it is and is reported like any other refusal.
+final class NoRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? {
+        nil
+    }
+}
+
+// Every request the app makes goes through here.
+func sendWithoutRedirects(_ request: URLRequest) async throws -> (Data, URLResponse) {
+    try await URLSession.shared.data(for: request, delegate: NoRedirects())
+}
+
 // Talks to the si-notify server. Phase 1 uses the pairing code; device secrets come with APNs.
 struct APIClient {
     let settings: Settings
@@ -226,7 +240,7 @@ struct APIClient {
         var request = URLRequest(url: settings.serverURL.appendingPathComponent("api/messages"))
         request.timeoutInterval = 15
         request.setValue(settings.pairCode, forHTTPHeaderField: "x-pair-code")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await sendWithoutRedirects(request)
         try check(response)
         return try JSONDecoder().decode(MessagesResponse.self, from: data)
     }
@@ -244,7 +258,7 @@ struct APIClient {
         var request = URLRequest(url: settings.serverURL.appendingPathComponent("api/trash"))
         request.timeoutInterval = 15
         request.setValue(settings.pairCode, forHTTPHeaderField: "x-pair-code")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await sendWithoutRedirects(request)
         try check(response)
         return try JSONDecoder().decode(TrashResponse.self, from: data).messages
     }
@@ -292,7 +306,7 @@ struct APIClient {
         var request = URLRequest(url: settings.serverURL.appendingPathComponent("api/archive"))
         request.timeoutInterval = 30
         request.setValue(settings.pairCode, forHTTPHeaderField: "x-pair-code")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await sendWithoutRedirects(request)
         try check(response)
         return try JSONDecoder().decode(TrashResponse.self, from: data).messages
     }
@@ -346,7 +360,7 @@ struct APIClient {
         var body = fields
         body["pairCode"] = settings.pairCode
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await sendWithoutRedirects(request)
         try check(response)
         return data
     }

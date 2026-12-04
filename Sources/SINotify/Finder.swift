@@ -79,7 +79,7 @@ struct Finder: Equatable {
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
         request.cachePolicy = .reloadIgnoringLocalCacheData
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
+        guard let (data, response) = try? await sendWithoutRedirects(request),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         return data
     }

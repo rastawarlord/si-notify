@@ -29,7 +29,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Workflows and the shell inside them (actionlint, ShellCheck)
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
       - name: Python (Ruff)
@@ -59,7 +61,9 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Swift style report (does not fail the run)
         run: xcrun swift-format lint --recursive Sources Tests 2> swift-format.txt || true
       - name: Every string in the code has a Chinese translation
@@ -80,12 +84,12 @@ jobs:
             echo '```'
             echo "Swift style notes: $(wc -l < swift-format.txt | tr -d ' ') (see the swift-style artifact)"
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: swift-style
           path: swift-format.txt
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: unit-test-results
@@ -100,22 +104,25 @@ jobs:
     timeout-minutes: 150
     steps:
       # The tests expect the server's repository next to the app's.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           path: si-notify
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           repository: ${{ github.repository_owner }}/si-notify-server
           path: si-notify-server
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
+          package-manager-cache: false
           node-version: 22
       - run: npm ci
         working-directory: si-notify-server
       - name: Screen tests
         working-directory: si-notify
         run: python3 scripts/test.py --skip-server -only-testing:SINotifyUITests
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: screen-test-results
@@ -129,7 +136,9 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Build for the iOS Simulator
         run: |
           xcodebuild build -project SINotify.xcodeproj -scheme SINotify -configuration Release \
@@ -141,7 +150,7 @@ jobs:
           ditto -c -k --keepParent build/release/Build/Products/Release-iphonesimulator/SINotify.app \
             dist/SINotify-simulator.zip
           (cd dist && shasum -a 256 SINotify-simulator.zip > SINotify-simulator.zip.sha256)
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: app-simulator-build
           path: dist/
@@ -156,7 +165,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: app-simulator-build
           path: dist

@@ -66,7 +66,7 @@ cd ~/Documents/si-notify-server && npm install
 npm run setup
 ```
 
-`setup` asks you to choose a **pairing code** (at least 6 characters). Use a long one: anyone who has it
+`setup` asks you to choose a **pairing code** (at least 8 characters). Use a long one: anyone who has it
 and your address can read your messages.
 
 ```bash

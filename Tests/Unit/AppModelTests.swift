@@ -9,6 +9,7 @@ final class StubServer: URLProtocol {
     static var bodies: [String: String] = [:]  // Answers for particular paths.
     static var hosts: Set<String> = []         // Other names it answers to, besides stub.test.
     static var proofKey: Finder?               // Signs /api/hello with this.
+    static var redirect: URL?                  // Every stub.test request is sent on to here.
     static var requests: [(path: String, code: String?, body: String)] = []
 
     static func reset() {
@@ -18,6 +19,7 @@ final class StubServer: URLProtocol {
         bodies = [:]
         hosts = []
         proofKey = nil
+        redirect = nil
         requests = []
     }
 
@@ -46,6 +48,16 @@ final class StubServer: URLProtocol {
                               String(decoding: body, as: UTF8.self)))
         if let failure = Self.failure {
             client?.urlProtocol(self, didFailWithError: URLError(failure))
+            return
+        }
+        if let target = Self.redirect, request.url?.host == "stub.test" {
+            let moved = HTTPURLResponse(url: request.url!, statusCode: 307, httpVersion: nil,
+                                        headerFields: ["Location": target.absoluteString])!
+            var next = request
+            next.url = target
+            client?.urlProtocol(self, wasRedirectedTo: next, redirectResponse: moved)
+            client?.urlProtocol(self, didReceive: moved, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocolDidFinishLoading(self)
             return
         }
         let response = HTTPURLResponse(url: request.url!, statusCode: Self.status, httpVersion: nil, headerFields: Self.headers)!

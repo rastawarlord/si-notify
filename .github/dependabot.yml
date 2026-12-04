@@ -1,7 +1,10 @@
-# Weekly pull requests when a newer version of a pipeline action is published.
+# Keeps the pinned action commit SHAs current. Each update arrives as a pull request.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

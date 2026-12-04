@@ -1,5 +1,6 @@
 import XCTest
 import SwiftUI
+import Security
 @testable import SINotify
 
 // Addresses, links, dates, error wording and display choices.
@@ -33,6 +34,51 @@ final class AddressTests: XCTestCase {
         XCTAssertEqual(Settings.load()?.pairCode, "unit-code")
         Settings.clear()
         XCTAssertNil(Settings.load())
+    }
+}
+
+// The weaknesses found in the 2026-12-04 security review.
+final class SecurityTests: XCTestCase {
+    private let account = "pairCode"
+
+    private func accessibility() -> String? {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "local.sinotify",
+                                    kSecAttrAccount as String: account, kSecReturnAttributes as String: true]
+        var result: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else { return nil }
+        return (result as? [String: Any])?[kSecAttrAccessible as String] as? String
+    }
+
+    func testThePairingCodeStaysOnThisDevice() {
+        let before = Settings.load()
+        defer { if let before { before.save() } else { Settings.clear() } }
+        Settings(serverURL: URL(string: "https://unit.test")!, pairCode: "unit-code").save()
+        XCTAssertEqual(accessibility(), kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
+    }
+
+    func testACodeSavedByAnEarlierVersionIsMovedToThisDeviceOnly() {
+        let before = Settings.load()
+        defer { if let before { before.save() } else { Settings.clear() } }
+        Settings(serverURL: URL(string: "https://unit.test")!, pairCode: "unit-code").save()
+        let item: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "local.sinotify",
+                                   kSecAttrAccount as String: account]
+        let old: [String: Any] = [kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]
+        XCTAssertEqual(SecItemUpdate(item as CFDictionary, old as CFDictionary), errSecSuccess)
+        XCTAssertEqual(Settings.load()?.pairCode, "unit-code")
+        XCTAssertEqual(accessibility(), kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
+    }
+
+    // A redirect could carry the pairing code to another address, so none is followed.
+    func testThePairingCodeIsNeverSentOnByARedirect() async {
+        URLProtocol.registerClass(StubServer.self)
+        defer { URLProtocol.unregisterClass(StubServer.self); StubServer.reset() }
+        StubServer.reset()
+        StubServer.hosts = ["elsewhere.test"]
+        StubServer.redirect = URL(string: "https://elsewhere.test/api/messages")
+        let client = APIClient(settings: Settings(serverURL: URL(string: "https://stub.test")!, pairCode: "unit-code"))
+        _ = try? await client.fetchMessages()
+        XCTAssertEqual(StubServer.requests.count, 1, "the redirect was followed")
+        XCTAssertEqual(StubServer.requests.first?.path, "/api/messages")
     }
 }
 

@@ -60,7 +60,7 @@ cd ~/Documents/si-notify-server && npm install
 npm run setup
 ```
 
-`setup` 会让你设置**配对码**（至少 6 个字符）。请使用较长的配对码：任何知道配对码和地址的人都能读取你的消息。
+`setup` 会让你设置**配对码**（至少 8 个字符）。请使用较长的配对码：任何知道配对码和地址的人都能读取你的消息。
 
 ```bash
 npm run service:install -- --lang zh

@@ -18,7 +18,8 @@ enum Keychain {
         SecItemDelete(base as CFDictionary)
         var add = base
         add[kSecValueData as String] = Data(value.utf8)
-        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        // Readable after the first unlock (for background checks) and never moved to another device by a backup.
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         SecItemAdd(add as CFDictionary, nil)
     }
 
@@ -34,6 +35,13 @@ enum Keychain {
         guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
               let data = result as? Data else { return nil }
         return String(data: data, encoding: .utf8)
+    }
+
+    // Items saved by an earlier version could travel in backups. This moves them to this device only.
+    static func keepOnThisDevice() {
+        let all: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
+        let change: [String: Any] = [kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        SecItemUpdate(all as CFDictionary, change as CFDictionary)
     }
 
     static func delete(account: String) {
@@ -76,6 +84,7 @@ struct Settings {
     var pairCode: String
 
     static func load() -> Settings? {
+        Keychain.keepOnThisDevice()
         guard let raw = Keychain.load(account: "serverURL"),
               let url = serverAddress(raw),
               let code = Keychain.load(account: "pairCode") else { return nil }
