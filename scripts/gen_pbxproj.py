@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Generate SuperIntelligentPush.xcodeproj/project.pbxproj for the SuperIntelligentPush iPhone/iPad app."""
+"""Generate SINotify.xcodeproj/project.pbxproj for the SINotify iPhone/iPad app."""
 import hashlib
 import os
 import sys
 
-ROOT = sys.argv[1]  # the SuperIntelligentPush project folder
-SOURCES = ["SuperIntelligentPushApp.swift", "Keychain.swift", "APIClient.swift", "Alerts.swift", "ContentView.swift", "AppModel.swift", "HomeView.swift", "SettingsView.swift", "ConnectionBubble.swift", "Accessibility.swift", "Links.swift", "Finder.swift", "Screens.swift", "MessagesView.swift", "CheckHistory.swift"]
-BUNDLE_ID = "local.superintelligentpush"
+ROOT = sys.argv[1]  # the SINotify project folder
+SOURCES = ["SINotifyApp.swift", "Keychain.swift", "APIClient.swift", "Alerts.swift", "ContentView.swift", "AppModel.swift", "HomeView.swift", "SettingsView.swift", "ConnectionBubble.swift", "Accessibility.swift", "Links.swift", "Finder.swift", "Screens.swift", "MessagesView.swift", "CheckHistory.swift"]
+BUNDLE_ID = "local.sinotify"
 # (target name, folder under Tests, source files, product type)
 TESTS = [
-    ("SuperIntelligentPushTests", "Unit", ["LogicTests.swift", "AppModelTests.swift", "FinderTests.swift"], "com.apple.product-type.bundle.unit-test"),
-    ("SuperIntelligentPushUITests", "UI", ["SIPushUITests.swift"], "com.apple.product-type.bundle.ui-testing"),
+    ("SINotifyTests", "Unit", ["LogicTests.swift", "AppModelTests.swift", "FinderTests.swift"], "com.apple.product-type.bundle.unit-test"),
+    ("SINotifyUITests", "UI", ["SINotifyScreenTests.swift"], "com.apple.product-type.bundle.ui-testing"),
 ]
 
 
@@ -22,7 +22,7 @@ def oid(name: str) -> str:
 PROJ = oid("project")
 MAIN_GROUP = oid("maingroup")
 SRC_GROUP = oid("group.Sources")
-APP_GROUP = oid("group.SuperIntelligentPush")
+APP_GROUP = oid("group.SINotify")
 PRODUCTS_GROUP = oid("group.Products")
 PRODUCT = oid("product.app")
 TARGET = oid("target")
@@ -72,14 +72,14 @@ w("/* End PBXBuildFile section */")
 w("")
 w("/* Begin PBXContainerItemProxy section */")
 for name, _, _, _ in TESTS:
-    w(f"\t\t{tid('proxy', name)} /* PBXContainerItemProxy */ = {{isa = PBXContainerItemProxy; containerPortal = {PROJ} /* Project object */; proxyType = 1; remoteGlobalIDString = {TARGET}; remoteInfo = SuperIntelligentPush; }};")
+    w(f"\t\t{tid('proxy', name)} /* PBXContainerItemProxy */ = {{isa = PBXContainerItemProxy; containerPortal = {PROJ} /* Project object */; proxyType = 1; remoteGlobalIDString = {TARGET}; remoteInfo = SINotify; }};")
 w("/* End PBXContainerItemProxy section */")
 
 w("")
 w("/* Begin PBXFileReference section */")
 for f in SOURCES:
     w(f"\t\t{file_refs[f]} /* {f} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {f}; sourceTree = \"<group>\"; }};")
-w(f"\t\t{PRODUCT} /* SuperIntelligentPush.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SuperIntelligentPush.app; sourceTree = BUILT_PRODUCTS_DIR; }};")
+w(f"\t\t{PRODUCT} /* SINotify.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SINotify.app; sourceTree = BUILT_PRODUCTS_DIR; }};")
 w(f"\t\t{ASSETS_REF} /* Assets.xcassets */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = \"<group>\"; }};")
 for name, _, files, _ in TESTS:
     for f in files:
@@ -114,19 +114,19 @@ w("\t\t};")
 w(f"\t\t{SRC_GROUP} /* Sources */ = {{")
 w("\t\t\tisa = PBXGroup;")
 w("\t\t\tchildren = (")
-w(f"\t\t\t\t{APP_GROUP} /* SuperIntelligentPush */,")
+w(f"\t\t\t\t{APP_GROUP} /* SINotify */,")
 w("\t\t\t);")
 w("\t\t\tpath = Sources;")
 w("\t\t\tsourceTree = \"<group>\";")
 w("\t\t};")
-w(f"\t\t{APP_GROUP} /* SuperIntelligentPush */ = {{")
+w(f"\t\t{APP_GROUP} /* SINotify */ = {{")
 w("\t\t\tisa = PBXGroup;")
 w("\t\t\tchildren = (")
 for f in SOURCES:
     w(f"\t\t\t\t{file_refs[f]} /* {f} */,")
 w(f"\t\t\t\t{ASSETS_REF} /* Assets.xcassets */,")
 w("\t\t\t);")
-w("\t\t\tpath = SuperIntelligentPush;")
+w("\t\t\tpath = SINotify;")
 w("\t\t\tsourceTree = \"<group>\";")
 w("\t\t};")
 w(f"\t\t{TESTS_GROUP} /* Tests */ = {{isa = PBXGroup; children = ({', '.join(tid('group', n) for n, _, _, _ in TESTS)}, ); path = Tests; sourceTree = \"<group>\"; }};")
@@ -135,7 +135,7 @@ for name, folder, files, _ in TESTS:
 w(f"\t\t{PRODUCTS_GROUP} /* Products */ = {{")
 w("\t\t\tisa = PBXGroup;")
 w("\t\t\tchildren = (")
-w(f"\t\t\t\t{PRODUCT} /* SuperIntelligentPush.app */,")
+w(f"\t\t\t\t{PRODUCT} /* SINotify.app */,")
 for name, _, _, _ in TESTS:
     w(f"\t\t\t\t{tid('product', name)} /* {name}.xctest */,")
 w("\t\t\t);")
@@ -146,9 +146,9 @@ w("/* End PBXGroup section */")
 
 w("")
 w("/* Begin PBXNativeTarget section */")
-w(f"\t\t{TARGET} /* SuperIntelligentPush */ = {{")
+w(f"\t\t{TARGET} /* SINotify */ = {{")
 w("\t\t\tisa = PBXNativeTarget;")
-w(f"\t\t\tbuildConfigurationList = {TGT_CFG_LIST} /* Build configuration list for PBXNativeTarget \"SuperIntelligentPush\" */;")
+w(f"\t\t\tbuildConfigurationList = {TGT_CFG_LIST} /* Build configuration list for PBXNativeTarget \"SINotify\" */;")
 w("\t\t\tbuildPhases = (")
 w(f"\t\t\t\t{SRC_PHASE} /* Sources */,")
 w(f"\t\t\t\t{FW_PHASE} /* Frameworks */,")
@@ -158,9 +158,9 @@ w("\t\t\tbuildRules = (")
 w("\t\t\t);")
 w("\t\t\tdependencies = (")
 w("\t\t\t);")
-w("\t\t\tname = SuperIntelligentPush;")
-w("\t\t\tproductName = SuperIntelligentPush;")
-w(f"\t\t\tproductReference = {PRODUCT} /* SuperIntelligentPush.app */;")
+w("\t\t\tname = SINotify;")
+w("\t\t\tproductName = SINotify;")
+w(f"\t\t\tproductReference = {PRODUCT} /* SINotify.app */;")
 w("\t\t\tproductType = \"com.apple.product-type.application\";")
 w("\t\t};")
 for name, _, _, kind in TESTS:
@@ -188,7 +188,7 @@ for name, _, _, _ in TESTS:
     w(f"\t\t\t\t\t{tid('target', name)} = {{CreatedOnToolsVersion = 26.0; TestTargetID = {TARGET}; }};")
 w("\t\t\t\t};")
 w("\t\t\t};")
-w(f"\t\t\tbuildConfigurationList = {PROJ_CFG_LIST} /* Build configuration list for PBXProject \"SuperIntelligentPush\" */;")
+w(f"\t\t\tbuildConfigurationList = {PROJ_CFG_LIST} /* Build configuration list for PBXProject \"SINotify\" */;")
 w("\t\t\tcompatibilityVersion = \"Xcode 14.0\";")
 w("\t\t\tdevelopmentRegion = en;")
 w("\t\t\thasScannedForEncodings = 0;")
@@ -201,7 +201,7 @@ w(f"\t\t\tproductRefGroup = {PRODUCTS_GROUP} /* Products */;")
 w("\t\t\tprojectDirPath = \"\";")
 w("\t\t\tprojectRoot = \"\";")
 w("\t\t\ttargets = (")
-w(f"\t\t\t\t{TARGET} /* SuperIntelligentPush */,")
+w(f"\t\t\t\t{TARGET} /* SINotify */,")
 for name, _, _, _ in TESTS:
     w(f"\t\t\t\t{tid('target', name)} /* {name} */,")
 w("\t\t\t);")
@@ -249,7 +249,7 @@ target_common = [
     "PRODUCT_NAME = \"$(TARGET_NAME)\";",
     "GENERATE_INFOPLIST_FILE = YES;",
     "ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;",
-    "INFOPLIST_KEY_CFBundleDisplayName = \"SI Push\";",
+    "INFOPLIST_KEY_CFBundleDisplayName = \"SI Notify\";",
     "INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;",
     "INFOPLIST_FILE = Info.plist;",
     "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;",
@@ -291,16 +291,16 @@ for name, folder, _, _ in TESTS:
         "LD_RUNPATH_SEARCH_PATHS = (\"$(inherited)\", \"@executable_path/Frameworks\", \"@loader_path/Frameworks\");",
     ]
     if folder == "Unit":
-        settings += ["TEST_HOST = \"$(BUILT_PRODUCTS_DIR)/SuperIntelligentPush.app/SuperIntelligentPush\";", "BUNDLE_LOADER = \"$(TEST_HOST)\";"]
+        settings += ["TEST_HOST = \"$(BUILT_PRODUCTS_DIR)/SINotify.app/SINotify\";", "BUNDLE_LOADER = \"$(TEST_HOST)\";"]
     else:
-        settings += ["TEST_TARGET_NAME = SuperIntelligentPush;"]
+        settings += ["TEST_TARGET_NAME = SINotify;"]
     config(tid("debug", name), "Debug", settings)
     config(tid("release", name), "Release", settings)
 w("/* End XCBuildConfiguration section */")
 
 w("")
 w("/* Begin XCConfigurationList section */")
-w(f"\t\t{PROJ_CFG_LIST} /* Build configuration list for PBXProject \"SuperIntelligentPush\" */ = {{")
+w(f"\t\t{PROJ_CFG_LIST} /* Build configuration list for PBXProject \"SINotify\" */ = {{")
 w("\t\t\tisa = XCConfigurationList;")
 w("\t\t\tbuildConfigurations = (")
 w(f"\t\t\t\t{PROJ_DEBUG} /* Debug */,")
@@ -309,7 +309,7 @@ w("\t\t\t);")
 w("\t\t\tdefaultConfigurationIsVisible = 0;")
 w("\t\t\tdefaultConfigurationName = Release;")
 w("\t\t};")
-w(f"\t\t{TGT_CFG_LIST} /* Build configuration list for PBXNativeTarget \"SuperIntelligentPush\" */ = {{")
+w(f"\t\t{TGT_CFG_LIST} /* Build configuration list for PBXNativeTarget \"SINotify\" */ = {{")
 w("\t\t\tisa = XCConfigurationList;")
 w("\t\t\tbuildConfigurations = (")
 w(f"\t\t\t\t{TGT_DEBUG} /* Debug */,")
@@ -326,7 +326,7 @@ w("\t};")
 w(f"\trootObject = {PROJ} /* Project object */;")
 w("}")
 
-out_dir = os.path.join(ROOT, "SuperIntelligentPush.xcodeproj")
+out_dir = os.path.join(ROOT, "SINotify.xcodeproj")
 os.makedirs(out_dir, exist_ok=True)
 with open(os.path.join(out_dir, "project.pbxproj"), "w") as fh:
     fh.write("\n".join(lines) + "\n")
@@ -336,10 +336,10 @@ print("wrote", os.path.join(out_dir, "project.pbxproj"))
 # A shared scheme, so `xcodebuild test` and Xcode's Product > Test run both test targets.
 def reference(target, name, product):
     return (f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{target}" '
-            f'BuildableName="{product}" BlueprintName="{name}" ReferencedContainer="container:SuperIntelligentPush.xcodeproj"/>')
+            f'BuildableName="{product}" BlueprintName="{name}" ReferencedContainer="container:SINotify.xcodeproj"/>')
 
 
-app_ref = reference(TARGET, "SuperIntelligentPush", "SuperIntelligentPush.app")
+app_ref = reference(TARGET, "SINotify", "SINotify.app")
 testables = "".join(
     f'<TestableReference skipped="NO" parallelizable="NO">{reference(tid("target", n), n, n + ".xctest")}</TestableReference>'
     for n, _, _, _ in TESTS)
@@ -363,5 +363,5 @@ scheme = f"""<?xml version="1.0" encoding="UTF-8"?>
 """
 scheme_dir = os.path.join(out_dir, "xcshareddata", "xcschemes")
 os.makedirs(scheme_dir, exist_ok=True)
-with open(os.path.join(scheme_dir, "SuperIntelligentPush.xcscheme"), "w") as fh:
+with open(os.path.join(scheme_dir, "SINotify.xcscheme"), "w") as fh:
     fh.write(scheme)

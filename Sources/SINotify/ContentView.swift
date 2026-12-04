@@ -96,7 +96,7 @@ struct UnsecureWarning: View {
     }
 }
 
-// Every permission SI Push can ask for, and when. Shown before anything is requested.
+// Every permission SI Notify can ask for, and when. Shown before anything is requested.
 struct PermissionsSection: View {
     var body: some View {
         Section {
@@ -105,7 +105,7 @@ struct PermissionsSection: View {
         } header: {
             Text("Permissions")
         } footer: {
-            Text("SI Push asks for nothing else. You can change these at any time in the Settings app.")
+            Text("SI Notify asks for nothing else. You can change these at any time in the Settings app.")
         }
     }
 }
@@ -140,7 +140,7 @@ struct SetupView: View {
 
     var body: some View {
         Form {
-            ScreenTitle("SI Push")
+            ScreenTitle("SI Notify")
 
             Section {
                 SchemePicker(scheme: $scheme)
@@ -154,7 +154,7 @@ struct SetupView: View {
             } header: {
                 Text("Server")
             } footer: {
-                Text("Choose https or http, then enter your push server's address and pairing code.")
+                Text("Choose https or http, then enter your SI Notify server's address and pairing code.")
             }
 
             if let url = serverAddress(address, defaultScheme: scheme) {

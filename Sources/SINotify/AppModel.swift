@@ -142,6 +142,16 @@ final class AppModel {
         Task { await remove(ids: request.ids, offerUndo: request.hasTrash) }
     }
 
+    // Deletes the chosen messages. If any is unread it returns the question to ask first;
+    // otherwise they go straight to the trash, where Undo can bring them back.
+    func deleteSelected(_ chosen: [ServerMessage]) -> ClearRequest? {
+        guard hasTrash, !chosen.isEmpty else { return nil }
+        let request = ClearRequest(ids: chosen.map(\.id), unread: chosen.filter { !$0.acked }.count, selected: true)
+        if request.unread > 0 { return request }
+        clearMessages(request)
+        return nil
+    }
+
     // One message, to the trash.
     func delete(_ message: ServerMessage) {
         guard hasTrash else { return }
@@ -210,23 +220,33 @@ final class AppModel {
     }
 }
 
-// What Clear all is about to move, and how to ask. Unread messages get a warning.
+// What Clear all or Delete is about to move, and how to ask. Unread messages get a warning.
 struct ClearRequest {
     let ids: [String]
     let unread: Int
     var hasTrash = true
+    var selected = false  // Chosen messages, not all of them.
 
     var title: String { unread > 0 ? "Warning: unread messages" : "Clear all messages?" }
 
     var message: String {
+        let moving: String
+        if !selected {
+            moving = "All messages move"
+        } else {
+            moving = ids.count == 1 ? "The selected message moves" : "The \(ids.count) selected messages move"
+        }
         let fate = hasTrash
-            ? "All messages move to Trash. You can restore them for \(ServerMessage.keepDays) days."
+            ? "\(moving) to Trash. You can restore \(selected && ids.count == 1 ? "it" : "them") for \(ServerMessage.keepDays) days."
             : "This server has no Trash. The messages are deleted forever and you can never get them back."
         guard unread > 0 else { return fate }
         return "You haven't read \(unread == 1 ? "1 message" : "\(unread) messages"). \(fate)"
     }
 
-    var button: String { unread > 0 ? "Clear all, including unread" : "Clear all" }
+    var button: String {
+        let action = selected ? "Delete" : "Clear all"
+        return unread > 0 ? "\(action), including unread" : action
+    }
 }
 
 // A delete that can still be taken back.

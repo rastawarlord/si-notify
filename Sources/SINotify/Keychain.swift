@@ -3,7 +3,7 @@ import Security
 
 // Stores the server address and pairing code in the Keychain, never in files or the repo.
 enum Keychain {
-    private static let service = "local.superintelligentpush"
+    private static let service = "local.sinotify"
 
     static func save(_ value: String, account: String) {
         let base: [String: Any] = [
@@ -66,7 +66,7 @@ func isUnsecure(_ url: URL) -> Bool {
     url.scheme?.lowercased() != "https"
 }
 
-// Connection settings for the super-intelligent-push server.
+// Connection settings for the si-notify server.
 struct Settings {
     var serverURL: URL
     var pairCode: String

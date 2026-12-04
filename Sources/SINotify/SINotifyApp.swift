@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct SuperIntelligentPushApp: App {
+struct SINotifyApp: App {
     init() {
         Alerts.setUp()
     }

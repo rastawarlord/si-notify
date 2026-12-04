@@ -1,6 +1,6 @@
 import CryptoKit
 import XCTest
-@testable import SuperIntelligentPush
+@testable import SINotify
 
 // The address finder: what it believes, and when it looks.
 @MainActor

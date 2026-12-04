@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		BF7C619B3D8E0ACF461FC2D3 /* SuperIntelligentPushApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D713BB4329AF79939950BB31 /* SuperIntelligentPushApp.swift */; };
+		CF1402AB5F14E2A9C7A6CE18 /* SINotifyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62153809C9B0360FC13EFE0 /* SINotifyApp.swift */; };
 		B3F6096D42CC0AA9A6843F28 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = E69D4DD6A3687A038D2E28EE /* Keychain.swift */; };
 		BAE4BF7E904125E48DC802D6 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D564FCCCAA13FA31465D8340 /* APIClient.swift */; };
 		11534255894307009142622B /* Alerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5F26A548A80941D98B75186 /* Alerts.swift */; };
@@ -26,16 +26,16 @@
 		92A7892BE6EA4C1558702085 /* LogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C7DFB15769B5E9F6BFB60 /* LogicTests.swift */; };
 		A432DAC50751E441EC9580E0 /* AppModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDECD7C98CA9C6103591A76 /* AppModelTests.swift */; };
 		5A3D2BD3C66934AD95BBCB49 /* FinderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F68178A917F54904F9CFF7 /* FinderTests.swift */; };
-		174C61AA41B836484FD1E1CA /* SIPushUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E39F308692E83773A4EC62 /* SIPushUITests.swift */; };
+		25CF5CB36AFE99C30142098F /* SINotifyScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E3DACAD405EEA4CF81F56AD /* SINotifyScreenTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		9B62C2447979D1D5C5A7DDAE /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */; proxyType = 1; remoteGlobalIDString = 42AEFBAE01D2DFD981F7DA7D; remoteInfo = SuperIntelligentPush; };
-		A33348DDAF760CDE435EA38F /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */; proxyType = 1; remoteGlobalIDString = 42AEFBAE01D2DFD981F7DA7D; remoteInfo = SuperIntelligentPush; };
+		C17C1D446E1F181016E03DE0 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */; proxyType = 1; remoteGlobalIDString = 42AEFBAE01D2DFD981F7DA7D; remoteInfo = SINotify; };
+		FA3CB6DA24423F3F80C3FD6B /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */; proxyType = 1; remoteGlobalIDString = 42AEFBAE01D2DFD981F7DA7D; remoteInfo = SINotify; };
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		D713BB4329AF79939950BB31 /* SuperIntelligentPushApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuperIntelligentPushApp.swift; sourceTree = "<group>"; };
+		A62153809C9B0360FC13EFE0 /* SINotifyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SINotifyApp.swift; sourceTree = "<group>"; };
 		E69D4DD6A3687A038D2E28EE /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		D564FCCCAA13FA31465D8340 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		D5F26A548A80941D98B75186 /* Alerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Alerts.swift; sourceTree = "<group>"; };
@@ -50,14 +50,14 @@
 		3C390F1C42AAF0AA30094F88 /* Screens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screens.swift; sourceTree = "<group>"; };
 		B026BFE60F59DEFBF97464E3 /* MessagesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesView.swift; sourceTree = "<group>"; };
 		8B59A8A77E4ADB76DA20218A /* CheckHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckHistory.swift; sourceTree = "<group>"; };
-		996AD237BC284D463E664FFE /* SuperIntelligentPush.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SuperIntelligentPush.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		996AD237BC284D463E664FFE /* SINotify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SINotify.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		68E8D0544537AC8D718A57B9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2B3C7DFB15769B5E9F6BFB60 /* LogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogicTests.swift; sourceTree = "<group>"; };
 		ADDECD7C98CA9C6103591A76 /* AppModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelTests.swift; sourceTree = "<group>"; };
 		40F68178A917F54904F9CFF7 /* FinderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderTests.swift; sourceTree = "<group>"; };
-		076FD15E2D0E2213152973C3 /* SuperIntelligentPushTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SuperIntelligentPushTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		B2E39F308692E83773A4EC62 /* SIPushUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SIPushUITests.swift; sourceTree = "<group>"; };
-		8A77E6439A949D3EB65450F5 /* SuperIntelligentPushUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SuperIntelligentPushUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		144047DFE6A3E887DAEDFD32 /* SINotifyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SINotifyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1E3DACAD405EEA4CF81F56AD /* SINotifyScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SINotifyScreenTests.swift; sourceTree = "<group>"; };
+		BB5ABD3CD9A9819C3DE0D87B /* SINotifyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SINotifyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -68,8 +68,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		EA13515C01260CC56BCE0D60 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		DA70328C7F9671DA230EBB17 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		718EC01C426C6520E1A8DF7F /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		41D36B3525E2EFFB6CFCE2B2 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -85,15 +85,15 @@
 		7F6C8BC132A3B1339B559ECD /* Sources */ = {
 			isa = PBXGroup;
 			children = (
-				C7A42BA1F0DD046D215E3F52 /* SuperIntelligentPush */,
+				25835FC3D613B4CDB0B72269 /* SINotify */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
 		};
-		C7A42BA1F0DD046D215E3F52 /* SuperIntelligentPush */ = {
+		25835FC3D613B4CDB0B72269 /* SINotify */ = {
 			isa = PBXGroup;
 			children = (
-				D713BB4329AF79939950BB31 /* SuperIntelligentPushApp.swift */,
+				A62153809C9B0360FC13EFE0 /* SINotifyApp.swift */,
 				E69D4DD6A3687A038D2E28EE /* Keychain.swift */,
 				D564FCCCAA13FA31465D8340 /* APIClient.swift */,
 				D5F26A548A80941D98B75186 /* Alerts.swift */,
@@ -110,18 +110,18 @@
 				8B59A8A77E4ADB76DA20218A /* CheckHistory.swift */,
 				68E8D0544537AC8D718A57B9 /* Assets.xcassets */,
 			);
-			path = SuperIntelligentPush;
+			path = SINotify;
 			sourceTree = "<group>";
 		};
-		4850AEA815D1D5E0F7060309 /* Tests */ = {isa = PBXGroup; children = (48819996804A7F8F808B61B6, 4EFC45237F3A3331DBAA7CE0, ); path = Tests; sourceTree = "<group>"; };
-		48819996804A7F8F808B61B6 /* Unit */ = {isa = PBXGroup; children = (2B3C7DFB15769B5E9F6BFB60, ADDECD7C98CA9C6103591A76, 40F68178A917F54904F9CFF7, ); path = Unit; sourceTree = "<group>"; };
-		4EFC45237F3A3331DBAA7CE0 /* UI */ = {isa = PBXGroup; children = (B2E39F308692E83773A4EC62, ); path = UI; sourceTree = "<group>"; };
+		4850AEA815D1D5E0F7060309 /* Tests */ = {isa = PBXGroup; children = (AA3F40ED53A5BACBE071E8DA, 5CC8E10ED2C825F3ECC40840, ); path = Tests; sourceTree = "<group>"; };
+		AA3F40ED53A5BACBE071E8DA /* Unit */ = {isa = PBXGroup; children = (2B3C7DFB15769B5E9F6BFB60, ADDECD7C98CA9C6103591A76, 40F68178A917F54904F9CFF7, ); path = Unit; sourceTree = "<group>"; };
+		5CC8E10ED2C825F3ECC40840 /* UI */ = {isa = PBXGroup; children = (1E3DACAD405EEA4CF81F56AD, ); path = UI; sourceTree = "<group>"; };
 		72A79544FC4DD10045022645 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				996AD237BC284D463E664FFE /* SuperIntelligentPush.app */,
-				076FD15E2D0E2213152973C3 /* SuperIntelligentPushTests.xctest */,
-				8A77E6439A949D3EB65450F5 /* SuperIntelligentPushUITests.xctest */,
+				996AD237BC284D463E664FFE /* SINotify.app */,
+				144047DFE6A3E887DAEDFD32 /* SINotifyTests.xctest */,
+				BB5ABD3CD9A9819C3DE0D87B /* SINotifyUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -129,9 +129,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		42AEFBAE01D2DFD981F7DA7D /* SuperIntelligentPush */ = {
+		42AEFBAE01D2DFD981F7DA7D /* SINotify */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 5EB39897192143D4967C0D30 /* Build configuration list for PBXNativeTarget "SuperIntelligentPush" */;
+			buildConfigurationList = 5EB39897192143D4967C0D30 /* Build configuration list for PBXNativeTarget "SINotify" */;
 			buildPhases = (
 				C197A1D4E0DE673615AC32CB /* Sources */,
 				4FCBC29864E7C7752B7E193F /* Frameworks */,
@@ -141,18 +141,18 @@
 			);
 			dependencies = (
 			);
-			name = SuperIntelligentPush;
-			productName = SuperIntelligentPush;
-			productReference = 996AD237BC284D463E664FFE /* SuperIntelligentPush.app */;
+			name = SINotify;
+			productName = SINotify;
+			productReference = 996AD237BC284D463E664FFE /* SINotify.app */;
 			productType = "com.apple.product-type.application";
 		};
-		7DE82D5146CE9AE010018CC3 /* SuperIntelligentPushTests */ = {isa = PBXNativeTarget; buildConfigurationList = 005FC89C589CBF70E296CF0A; buildPhases = (96901E54E39C556C5809801C, EA13515C01260CC56BCE0D60, ); buildRules = (); dependencies = (90C099712EAD438E40C14F5E, ); name = SuperIntelligentPushTests; productName = SuperIntelligentPushTests; productReference = 076FD15E2D0E2213152973C3; productType = "com.apple.product-type.bundle.unit-test"; };
-		5FA970A018BCED07037888EE /* SuperIntelligentPushUITests */ = {isa = PBXNativeTarget; buildConfigurationList = 9612F3EC04FDF8E89A40AC50; buildPhases = (DE6989B11DE0763F52BE0F96, DA70328C7F9671DA230EBB17, ); buildRules = (); dependencies = (D623B1630A74519FE557717D, ); name = SuperIntelligentPushUITests; productName = SuperIntelligentPushUITests; productReference = 8A77E6439A949D3EB65450F5; productType = "com.apple.product-type.bundle.ui-testing"; };
+		E223F5C0F776578992049A7A /* SINotifyTests */ = {isa = PBXNativeTarget; buildConfigurationList = B428B9C4F6EE349181906989; buildPhases = (C08CF17FE85C5332767CE090, 718EC01C426C6520E1A8DF7F, ); buildRules = (); dependencies = (A5AF313C6FFCCF57D1BB158C, ); name = SINotifyTests; productName = SINotifyTests; productReference = 144047DFE6A3E887DAEDFD32; productType = "com.apple.product-type.bundle.unit-test"; };
+		58D5FCA36BFEC92F8EDE10ED /* SINotifyUITests */ = {isa = PBXNativeTarget; buildConfigurationList = 151345B7FAB09CDF845E3B68; buildPhases = (5B05C9414B74F483CC7A0F0D, 41D36B3525E2EFFB6CFCE2B2, ); buildRules = (); dependencies = (CF98C0AF36A0AF83AE69B1FF, ); name = SINotifyUITests; productName = SINotifyUITests; productReference = BB5ABD3CD9A9819C3DE0D87B; productType = "com.apple.product-type.bundle.ui-testing"; };
 /* End PBXNativeTarget section */
 
 /* Begin PBXTargetDependency section */
-		90C099712EAD438E40C14F5E /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = 42AEFBAE01D2DFD981F7DA7D; targetProxy = 9B62C2447979D1D5C5A7DDAE; };
-		D623B1630A74519FE557717D /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = 42AEFBAE01D2DFD981F7DA7D; targetProxy = A33348DDAF760CDE435EA38F; };
+		A5AF313C6FFCCF57D1BB158C /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = 42AEFBAE01D2DFD981F7DA7D; targetProxy = C17C1D446E1F181016E03DE0; };
+		CF98C0AF36A0AF83AE69B1FF /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = 42AEFBAE01D2DFD981F7DA7D; targetProxy = FA3CB6DA24423F3F80C3FD6B; };
 /* End PBXTargetDependency section */
 
 /* Begin PBXProject section */
@@ -165,11 +165,11 @@
 					42AEFBAE01D2DFD981F7DA7D = {
 						CreatedOnToolsVersion = 26.0;
 					};
-					7DE82D5146CE9AE010018CC3 = {CreatedOnToolsVersion = 26.0; TestTargetID = 42AEFBAE01D2DFD981F7DA7D; };
-					5FA970A018BCED07037888EE = {CreatedOnToolsVersion = 26.0; TestTargetID = 42AEFBAE01D2DFD981F7DA7D; };
+					E223F5C0F776578992049A7A = {CreatedOnToolsVersion = 26.0; TestTargetID = 42AEFBAE01D2DFD981F7DA7D; };
+					58D5FCA36BFEC92F8EDE10ED = {CreatedOnToolsVersion = 26.0; TestTargetID = 42AEFBAE01D2DFD981F7DA7D; };
 				};
 			};
-			buildConfigurationList = 32D42B6A09FA42C6EFFC8E0F /* Build configuration list for PBXProject "SuperIntelligentPush" */;
+			buildConfigurationList = 32D42B6A09FA42C6EFFC8E0F /* Build configuration list for PBXProject "SINotify" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -182,9 +182,9 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				42AEFBAE01D2DFD981F7DA7D /* SuperIntelligentPush */,
-				7DE82D5146CE9AE010018CC3 /* SuperIntelligentPushTests */,
-				5FA970A018BCED07037888EE /* SuperIntelligentPushUITests */,
+				42AEFBAE01D2DFD981F7DA7D /* SINotify */,
+				E223F5C0F776578992049A7A /* SINotifyTests */,
+				58D5FCA36BFEC92F8EDE10ED /* SINotifyUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -205,7 +205,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF7C619B3D8E0ACF461FC2D3 /* SuperIntelligentPushApp.swift in Sources */,
+				CF1402AB5F14E2A9C7A6CE18 /* SINotifyApp.swift in Sources */,
 				B3F6096D42CC0AA9A6843F28 /* Keychain.swift in Sources */,
 				BAE4BF7E904125E48DC802D6 /* APIClient.swift in Sources */,
 				11534255894307009142622B /* Alerts.swift in Sources */,
@@ -223,8 +223,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		96901E54E39C556C5809801C /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (92A7892BE6EA4C1558702085, A432DAC50751E441EC9580E0, 5A3D2BD3C66934AD95BBCB49, ); runOnlyForDeploymentPostprocessing = 0; };
-		DE6989B11DE0763F52BE0F96 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (174C61AA41B836484FD1E1CA, ); runOnlyForDeploymentPostprocessing = 0; };
+		C08CF17FE85C5332767CE090 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (92A7892BE6EA4C1558702085, A432DAC50751E441EC9580E0, 5A3D2BD3C66934AD95BBCB49, ); runOnlyForDeploymentPostprocessing = 0; };
+		5B05C9414B74F483CC7A0F0D /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (25CF5CB36AFE99C30142098F, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -263,11 +263,11 @@
 		278C5A3EB8F05FE39E171C50 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = local.superintelligentpush;
+				PRODUCT_BUNDLE_IDENTIFIER = local.sinotify;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				INFOPLIST_KEY_CFBundleDisplayName = "SI Push";
+				INFOPLIST_KEY_CFBundleDisplayName = "SI Notify";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -284,11 +284,11 @@
 		1AD3193D2AA82BB342AF9019 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = local.superintelligentpush;
+				PRODUCT_BUNDLE_IDENTIFIER = local.sinotify;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				INFOPLIST_KEY_CFBundleDisplayName = "SI Push";
+				INFOPLIST_KEY_CFBundleDisplayName = "SI Notify";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -302,68 +302,68 @@
 			};
 			name = Release;
 		};
-		99095712F62A468B457B882F /* Debug */ = {
+		CE3A94779778A6F457264A96 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = local.superintelligentpush.unittests;
+				PRODUCT_BUNDLE_IDENTIFIER = local.sinotify.unittests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
 				CODE_SIGN_STYLE = Automatic;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SuperIntelligentPush.app/SuperIntelligentPush";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SINotify.app/SINotify";
 				BUNDLE_LOADER = "$(TEST_HOST)";
 			};
 			name = Debug;
 		};
-		DB907D5FC6BB7BBD05F18FA9 /* Release */ = {
+		8A243818CE373B8AD85472E5 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = local.superintelligentpush.unittests;
+				PRODUCT_BUNDLE_IDENTIFIER = local.sinotify.unittests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
 				CODE_SIGN_STYLE = Automatic;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SuperIntelligentPush.app/SuperIntelligentPush";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SINotify.app/SINotify";
 				BUNDLE_LOADER = "$(TEST_HOST)";
 			};
 			name = Release;
 		};
-		BDC859B962C79C16895B6E7A /* Debug */ = {
+		6A7F9B0F0BDF3CFCADF80159 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = local.superintelligentpush.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = local.sinotify.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
 				CODE_SIGN_STYLE = Automatic;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				TEST_TARGET_NAME = SuperIntelligentPush;
+				TEST_TARGET_NAME = SINotify;
 			};
 			name = Debug;
 		};
-		4D908D8772D6A26FBF558ED7 /* Release */ = {
+		5CE3AA1E1F28058E97F409C3 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = local.superintelligentpush.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = local.sinotify.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
 				CODE_SIGN_STYLE = Automatic;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				TEST_TARGET_NAME = SuperIntelligentPush;
+				TEST_TARGET_NAME = SINotify;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		32D42B6A09FA42C6EFFC8E0F /* Build configuration list for PBXProject "SuperIntelligentPush" */ = {
+		32D42B6A09FA42C6EFFC8E0F /* Build configuration list for PBXProject "SINotify" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				39449EDF7B151AF1BDA56BF2 /* Debug */,
@@ -372,7 +372,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		5EB39897192143D4967C0D30 /* Build configuration list for PBXNativeTarget "SuperIntelligentPush" */ = {
+		5EB39897192143D4967C0D30 /* Build configuration list for PBXNativeTarget "SINotify" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				278C5A3EB8F05FE39E171C50 /* Debug */,
@@ -381,8 +381,8 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		005FC89C589CBF70E296CF0A = {isa = XCConfigurationList; buildConfigurations = (99095712F62A468B457B882F, DB907D5FC6BB7BBD05F18FA9, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-		9612F3EC04FDF8E89A40AC50 = {isa = XCConfigurationList; buildConfigurations = (BDC859B962C79C16895B6E7A, 4D908D8772D6A26FBF558ED7, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B428B9C4F6EE349181906989 = {isa = XCConfigurationList; buildConfigurations = (CE3A94779778A6F457264A96, 8A243818CE373B8AD85472E5, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		151345B7FAB09CDF845E3B68 = {isa = XCConfigurationList; buildConfigurations = (6A7F9B0F0BDF3CFCADF80159, 5CE3AA1E1F28058E97F409C3, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 	};
 	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;

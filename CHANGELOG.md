@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- Select one or more messages, in any order, in Messages (**Mark read**, **Delete**) and in Trash (**Restore**, **Delete forever**). Deleting unread ones asks first. Very long lists are sent to the server in parts.
 - A calendar button on **Last checked** lists the checks of any day in the last 30.
 - A small pipe image on Home's Tunnel line: green up, orange interrupted, red down, with moving dots that follow the traffic.
 - Trash: deleted and cleared messages are kept 30 days. **Undo** after deleting, **Restore**, **Restore all**, **Delete forever** and **Empty Trash**. Deleting forever warns first. With an older server that has no trash, the app says deletion is permanent.
@@ -23,7 +24,7 @@
 - Removed Approved sites. Every link in a message can be tapped and opens straight away: web, email, phone and other protocols.
 - A **Secure (https) / Unsecured (http)** choice on setup and in Settings. Switching in Settings keeps the address and pairing code.
 - Links in messages can be tapped only for `https` addresses on sites added in Settings > **Approved sites**, and show the full address before opening. IP addresses, look-alike (non-ASCII) names, embedded user names and other ports stay off.
-- The **SI Push** title on the setup screen is centered.
+- The **SI Notify** title on the setup screen is centered.
 - Permissions are explained on the setup screen and in About before anything is requested. Only notifications and local network are used; the unused badge permission was removed. A button opens notification settings if they are off.
 - About explains how to set up a secure or an unsecured connection, with the risk.
 - Secure by default: an address typed without a scheme is `https`. `http` is used only when typed.
@@ -31,15 +32,14 @@
 - Settings > **About**: what the app does, version, status colors, and what happens to your information.
 - The Home screen shows a one-line version of the unsecure warning. Setup, the confirmation and Settings keep the full text.
 - Messages with no body no longer leave an empty line.
-- The **SI Notifications** title is centered on Home.
+- The **SI Notify** title is centered on Home.
 - The app accepts any `http://` or `https://` server address. `http` is not encrypted. An address typed without a scheme gets `http` on the home network and `https` elsewhere.
 - Settings shows the full server address, including scheme and port.
 - An `http` server shows a warning that the connection can't be trusted (setup, Home, Settings), and Save asks for **Connect anyway**.
-- The Home screen title is now **SI Notifications**.
+- The Home screen title is now **SI Notify**.
 - Removed demo mode. The app now works only with a real server.
 - Phase 1 app: pairing screen, Keychain storage, message list, acknowledge, local test alert.
-- Renamed from the old working name to Super Intelligent Push (project, target, bundle ID `local.superintelligentpush`).
-- On screen the name is **SI Push**. Folders and code keep the full name.
+- On screen the name is **SI Notify**. Folders and code keep the full name.
 - Demo mode with sample messages and connections (removed later the same day).
 - Fixed: test alerts never appeared because notification permission was not requested.
 - Readable message dates and a new app icon.

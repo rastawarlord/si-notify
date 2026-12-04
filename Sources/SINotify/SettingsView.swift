@@ -57,12 +57,12 @@ struct SettingsView: View {
                 Button("Send test alert") {
                     Task {
                         guard await Alerts.requestPermission() else {
-                            alertStatus = "Notifications are off for SI Push."
+                            alertStatus = "Notifications are off for SI Notify."
                             alertsDenied = true
                             return
                         }
                         alertsDenied = false
-                        await Alerts.sendTest(title: "Test alert", body: "SI Push test", id: UUID().uuidString)
+                        await Alerts.sendTest(title: "Test alert", body: "SI Notify test", id: UUID().uuidString)
                         alertStatus = "Test alert sent. It appears in a few seconds."
                     }
                 }
@@ -184,14 +184,14 @@ struct AboutView: View {
         List {
             ScreenTitle("About")
             Section {
-                Text("SI Push shows notifications and status from your AI assistants, agents and scripts.")
+                Text("SI Notify, short for Super Intelligence Notifications, shows notifications and status from your AI assistants, agents and scripts.")
                 LabeledContent("Version", value: version)
             }
             Section("Status colors") {
                 Text("Green: OK or working. Yellow: waiting for you. Red: error. A faded bubble means it hasn't been heard from.")
             }
             Section {
-                Text("1. On the computer that runs your push server, start it:")
+                Text("1. On the computer that runs your SI Notify server, start it:")
                 command("npm start")
                 Text("2. Give it a secure address with a tunnel:")
                 command("cloudflared tunnel --url http://127.0.0.1:8787")
@@ -223,15 +223,15 @@ struct AboutView: View {
                 command("npm run unlock")
             }
             Section("Connect your AI tools") {
-                Text("Tools report to your push server. It includes a sender for AI assistants, agents and scripts on Mac, Windows and Linux. In the server folder, this prints the setup for apps that accept MCP servers:")
-                command("python3 sender/si_push.py snippet mcp")
+                Text("Tools report to your SI Notify server. It includes a sender for AI assistants, agents and scripts on Mac, Windows and Linux. In the server folder, this prints the setup for apps that accept MCP servers:")
+                command("python3 sender/si_notify.py snippet mcp")
                 Text("The server's README lists the other tools and how to send with a web request.")
             }
             Section("Deleted messages") {
                 Text("Cleared and deleted messages go to Trash on your server for \(ServerMessage.keepDays) days. There you can restore them, or delete them forever.")
             }
             Section("Links") {
-                Text("Links in messages open when you tap them, from any sender and with any protocol. SI Push does not check them.")
+                Text("Links in messages open when you tap them, from any sender and with any protocol. SI Notify does not check them.")
             }
             PermissionsSection()
             Section("Your information") {

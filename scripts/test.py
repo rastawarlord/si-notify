@@ -3,9 +3,9 @@
 
     python3 scripts/test.py                 everything
     python3 scripts/test.py --skip-server   app tests only
-    python3 scripts/test.py -only-testing:SuperIntelligentPushTests     extra arguments go to xcodebuild
+    python3 scripts/test.py -only-testing:SINotifyTests     extra arguments go to xcodebuild
 
-The app tests run on their own simulator, "SI Push Tests" (created the first time), against throwaway
+The app tests run on their own simulator, "SI Notify Tests" (created the first time), against throwaway
 copies of the server with made-up secrets. Your simulator, real server and phones are not touched.
 The server repo is expected next to this one; set SI_SERVER_DIR if it is somewhere else.
 """
@@ -17,8 +17,8 @@ import subprocess
 import sys
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SERVER = os.path.abspath(os.environ.get("SI_SERVER_DIR") or os.path.join(APP, "..", "super-intelligent-push-server"))
-DEVICE, MODEL = "SI Push Tests", "iPhone 17 Pro"
+SERVER = os.path.abspath(os.environ.get("SI_SERVER_DIR") or os.path.join(APP, "..", "si-notify-server"))
+DEVICE, MODEL = "SI Notify Tests", "iPhone 17 Pro"
 
 
 def test_device():
@@ -72,8 +72,8 @@ def main():
         # xcodebuild hands variables starting TEST_RUNNER_ to the tests, without the prefix.
         env = dict(os.environ, TEST_RUNNER_SI_TEST_URL=Main.url, TEST_RUNNER_SI_TEST_LOCK_URL=Lock.url,
                    TEST_RUNNER_SI_TEST_PAIR=PAIR, TEST_RUNNER_SI_TEST_TOKEN=TOKEN)
-        command = ["xcodebuild", "test", "-project", "SuperIntelligentPush.xcodeproj",
-                   "-scheme", "SuperIntelligentPush", "-destination", "id=" + device,
+        command = ["xcodebuild", "test", "-project", "SINotify.xcodeproj",
+                   "-scheme", "SINotify", "-destination", "id=" + device,
                    "-derivedDataPath", "build/test", "-parallel-testing-enabled", "NO"] + extra
         os.makedirs(os.path.join(APP, "build"), exist_ok=True)
         log = os.path.join(APP, "build", "test.log")

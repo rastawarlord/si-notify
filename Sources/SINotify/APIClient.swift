@@ -1,6 +1,6 @@
 import Foundation
 
-// One message as the super-intelligent-push server returns it.
+// One message as the si-notify server returns it.
 struct ServerMessage: Codable, Identifiable, Hashable {
     let id: String
     let title: String
@@ -140,7 +140,7 @@ func connectionProblem(_ error: Error) -> String {
     }
 }
 
-// Talks to the super-intelligent-push server. Phase 1 uses the pairing code; device secrets come with APNs.
+// Talks to the si-notify server. Phase 1 uses the pairing code; device secrets come with APNs.
 struct APIClient {
     let settings: Settings
 
@@ -172,13 +172,25 @@ struct APIClient {
     }
 
     func restore(ids: [String]) async throws -> RestoreReply {
-        let data = try await post("api/trash/restore", ["ids": ids])
-        return try JSONDecoder().decode(RestoreReply.self, from: data)
+        var total = RestoreReply(restored: 0, kept: 0)
+        for part in parts(ids) {
+            let data = try await post("api/trash/restore", ["ids": part])
+            let reply = try JSONDecoder().decode(RestoreReply.self, from: data)
+            total = RestoreReply(restored: total.restored + reply.restored, kept: total.kept + reply.kept)
+        }
+        return total
     }
 
     // There is no way back from this.
     func deleteForever(ids: [String]) async throws {
-        _ = try await post("api/trash/delete", ["ids": ids])
+        for part in parts(ids) {
+            _ = try await post("api/trash/delete", ["ids": part])
+        }
+    }
+
+    // The server limits the size of a request, so a very long list goes in parts.
+    private func parts(_ ids: [String]) -> [[String]] {
+        stride(from: 0, to: ids.count, by: 500).map { Array(ids[$0..<min($0 + 500, ids.count)]) }
     }
 
     // Turns the address finder on or off; nil only asks how it is set.

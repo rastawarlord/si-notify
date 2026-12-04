@@ -1,5 +1,5 @@
 import XCTest
-@testable import SuperIntelligentPush
+@testable import SINotify
 
 // Answers requests to stub.test, so these tests need no server.
 final class StubServer: URLProtocol {
@@ -214,6 +214,62 @@ final class AppModelTests: XCTestCase {
         StubServer.bodies["/api/trash"] = #"{"ok":true,"messages":[]}"#
         await model.restore(ids: ["x"])
         XCTAssertEqual(model.trashNotice, "The inbox is full. 3 stayed in Trash.")
+    }
+
+    // MARK: Selecting several
+
+    private static let several = #"{"ok":true,"unacked":1,"messages":[{"id":"a","title":"One","body":"","createdAt":"2026-12-03T15:00:00Z","acked":true},{"id":"b","title":"Two","body":"","createdAt":"2026-12-03T14:00:00Z","acked":false},{"id":"c","title":"Three","body":"","createdAt":"2026-12-03T13:00:00Z","acked":true}],"trash":0}"#
+
+    func testSelectionTakesAnyMessagesInAnyOrder() async {
+        StubServer.bodies["/api/messages"] = Self.several
+        await model.refresh()
+        var selection = Selection()
+        selection.start()
+        selection.toggle("c")
+        selection.toggle("a")
+        selection.toggle("gone")
+        XCTAssertEqual(selection.chosen(from: model.messages).map(\.id), ["a", "c"], "list order, only what is still there")
+        selection.toggle("a")
+        XCTAssertEqual(selection.chosen(from: model.messages).map(\.id), ["c"])
+        selection.choose(model.messages)
+        XCTAssertEqual(selection.chosen(from: model.messages).count, 3)
+        selection.stop()
+        XCTAssertTrue(selection.ids.isEmpty)
+    }
+
+    func testDeletingSelectedReadMessagesGoesStraightToTrash() async throws {
+        StubServer.bodies["/api/messages"] = Self.several
+        await model.refresh()
+        let chosen = model.messages.filter { $0.id != "b" }
+        XCTAssertNil(model.deleteSelected(chosen))
+        try await waitForRequests(3)
+        XCTAssertEqual(try sentIDs("/api/messages/clear"), ["a", "c"])
+        XCTAssertEqual(model.undo?.text, "2 messages moved to Trash")
+    }
+
+    func testDeletingSelectedUnreadMessagesAsksFirst() async throws {
+        StubServer.bodies["/api/messages"] = Self.several
+        await model.refresh()
+        let question = try XCTUnwrap(model.deleteSelected(model.messages.filter { $0.id != "c" }))
+        XCTAssertEqual(question.title, "Warning: unread messages")
+        XCTAssertEqual(question.message, "You haven't read 1 message. The 2 selected messages move to Trash. You can restore them for 30 days.")
+        XCTAssertEqual(question.button, "Delete, including unread")
+        XCTAssertEqual(StubServer.requests.count, 1, "nothing is deleted before the answer")
+    }
+
+    func testChosenMessagesAreNeverDeletedWithoutATrash() async {
+        await model.refresh()
+        XCTAssertNil(model.deleteSelected(model.messages))
+        XCTAssertEqual(StubServer.requests.count, 1)
+    }
+
+    func testAVeryLongListIsSentInParts() async throws {
+        StubServer.bodies["/api/trash/delete"] = #"{"ok":true}"#
+        try await APIClient(settings: model.settings).deleteForever(ids: (0..<1201).map(String.init))
+        let sizes = try StubServer.requests.map {
+            (try XCTUnwrap(JSONSerialization.jsonObject(with: Data($0.body.utf8)) as? [String: Any])["ids"] as? [String])?.count
+        }
+        XCTAssertEqual(sizes, [500, 500, 201])
     }
 
     func testChecksAreKeptByDay() throws {

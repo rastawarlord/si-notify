@@ -3,7 +3,7 @@ import XCTest
 // Drives the app on the test simulator against throwaway servers.
 // scripts/test.py starts the servers and passes their addresses; without them these tests are skipped,
 // so running tests from Xcode never touches a real server or your own settings.
-final class SIPushUITests: XCTestCase {
+final class SINotifyScreenTests: XCTestCase {
     private var app: XCUIApplication!
     private var server = ""
     private var lockServer = ""
@@ -27,7 +27,7 @@ final class SIPushUITests: XCTestCase {
     // MARK: Setup and connection security
 
     func testSetupScreenExplainsAndChecksInput() {
-        XCTAssertTrue(app.staticTexts["SI Push"].exists)
+        XCTAssertTrue(app.staticTexts["SI Notify"].exists)
         XCTAssertTrue(app.buttons["Secure (https)"].isSelected, "secure by default")
         app.buttons["Connect"].tap()
         XCTAssertTrue(app.staticTexts["Enter a server address that uses http or https."].waitForExistence(timeout: 5))
@@ -50,7 +50,7 @@ final class SIPushUITests: XCTestCase {
         app.buttons["Connect"].tap()
         alert.buttons["Connect anyway"].tap()
         dismissSavePassword()
-        XCTAssertTrue(app.staticTexts["SI Notifications"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["SI Notify"].waitForExistence(timeout: 10))
         scrollTo(app.staticTexts["Connected"])
         XCTAssertTrue(containing("Not secure. This connection can't be trusted.").exists)
     }
@@ -167,6 +167,51 @@ final class SIPushUITests: XCTestCase {
         XCTAssertFalse(title.exists)
     }
 
+    func testSelectingSeveralMessages() throws {
+        for name in ["Pick one", "Skip this", "Pick two"] { try post("/api/notify", ["title": name]) }
+        connect()
+        openTab("Messages")
+        let first = app.staticTexts["Pick one"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        func row(_ title: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        }
+        let count = app.staticTexts.matching(identifier: "selected").firstMatch
+
+        // Two that are not next to each other.
+        app.navigationBars["Messages"].buttons["Select"].tap()
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Delete"].isEnabled, "nothing chosen yet")
+        row("Pick one").tap()
+        row("Pick two").tap()
+        wait(for: count, toSatisfy: "label == '2 selected'")
+        XCTAssertTrue(row("Pick one").isSelected)
+        XCTAssertFalse(row("Skip this").isSelected)
+        attach("Two selected")
+
+        // Unread ones are asked about first.
+        app.buttons["Delete"].tap()
+        let warning = app.alerts["Warning: unread messages"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        warning.buttons["Delete, including unread"].tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Skip this"].exists)
+        wait(for: first, toSatisfy: "exists == false")
+
+        // Both are in the Trash; take them back together.
+        app.buttons["Trash"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Trash"].waitForExistence(timeout: 5))
+        app.navigationBars["Trash"].buttons["Select"].tap()
+        row("Pick one").tap()
+        row("Pick two").tap()
+        wait(for: count, toSatisfy: "label == '2 selected'")
+        app.buttons["Restore"].tap()
+        wait(for: row("Pick one"), toSatisfy: "exists == false")
+        app.navigationBars["Trash"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Pick two"].exists)
+    }
+
     func testEveryTitleIsCentered() {
         connect()
         func centered(_ name: String, _ shot: String) {
@@ -175,7 +220,7 @@ final class SIPushUITests: XCTestCase {
             XCTAssertEqual(title.frame.midX, app.frame.midX, accuracy: 2, name)
             attach(shot)
         }
-        centered("SI Notifications", "Home")
+        centered("SI Notify", "Home")
         openTab("Messages")
         centered("Messages", "Messages empty")
         app.buttons["Trash"].firstMatch.tap()
@@ -276,7 +321,7 @@ final class SIPushUITests: XCTestCase {
 
         scrollTo(app.buttons["About"])
         app.buttons["About"].tap()
-        for text in ["Unsecured connection", "npm run unlock", "si_push.py snippet mcp",
+        for text in ["Unsecured connection", "npm run unlock", "si_notify.py snippet mcp",
                      "Links in messages open when you tap them", "There are no ads"] {
             scrollTo(containing(text))
         }
@@ -334,7 +379,7 @@ final class SIPushUITests: XCTestCase {
         app.alerts["Unsecure connection"].buttons["Connect anyway"].tap()
         dismissSavePassword()
         let paused = containing("Automatic checks are paused. Pull down")
-        XCTAssertTrue(app.staticTexts["SI Notifications"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["SI Notify"].waitForExistence(timeout: 10))
         scrollTo(paused)
         let blocked = containing("Too many wrong pairing codes")
         for _ in 0..<7 where !blocked.exists {
@@ -386,7 +431,7 @@ final class SIPushUITests: XCTestCase {
         app.buttons["Connect"].tap()
         app.alerts["Unsecure connection"].buttons["Connect anyway"].tap()
         dismissSavePassword()
-        XCTAssertTrue(app.staticTexts["SI Notifications"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["SI Notify"].waitForExistence(timeout: 10))
     }
 
     private func replaceAddress(with text: String) {

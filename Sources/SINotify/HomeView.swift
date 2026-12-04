@@ -13,7 +13,7 @@ struct HomeView: View {
 
     var body: some View {
         List {
-            ScreenTitle("SI Notifications")
+            ScreenTitle("SI Notify")
 
             Section {
                 // The whole box opens Messages.

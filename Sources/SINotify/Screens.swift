@@ -70,6 +70,59 @@ struct PairLabel: View {
     }
 }
 
+// A message with a tick box, while choosing several. Any of them, in any order.
+struct SelectableMessage<Content: View>: View {
+    let isSelected: Bool
+    var toggle: () -> Void
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        Button(action: toggle) {
+            HStack(spacing: 12) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
+                content
+                    // A tap chooses the message; links wait until choosing is over.
+                    .allowsHitTesting(false)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+// What to do with the chosen messages, at the bottom of the screen.
+struct SelectionBar<Content: View>: View {
+    let count: Int
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text("\(count) selected").font(.footnote).accessibilityIdentifier("selected")
+            ButtonPair { content }
+        }
+        .padding()
+        .background(.regularMaterial)
+    }
+}
+
+// Turns choosing on and off, and keeps what is chosen.
+struct Selection {
+    private(set) var isOn = false
+    private(set) var ids: Set<String> = []
+
+    mutating func start() { isOn = true; ids = [] }
+    mutating func stop() { isOn = false; ids = [] }
+    mutating func toggle(_ id: String) { if ids.remove(id) == nil { ids.insert(id) } }
+    mutating func choose(_ all: [ServerMessage]) { ids = Set(all.map(\.id)) }
+
+    // The chosen ones that are still in the list, in the list's order.
+    func chosen(from list: [ServerMessage]) -> [ServerMessage] { list.filter { ids.contains($0.id) } }
+}
+
 // What a message says, in the inbox and in the trash.
 struct MessageText: View {
     let message: ServerMessage

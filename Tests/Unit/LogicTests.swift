@@ -1,6 +1,6 @@
 import XCTest
 import SwiftUI
-@testable import SuperIntelligentPush
+@testable import SINotify
 
 // Addresses, links, dates, error wording and display choices.
 final class AddressTests: XCTestCase {

@@ -65,7 +65,7 @@ struct Finder: Equatable {
     }
 
     func proof(for nonce: String) -> String {
-        HMAC<SHA256>.authenticationCode(for: Data("si-push-hello|\(nonce)".utf8), using: SymmetricKey(data: key))
+        HMAC<SHA256>.authenticationCode(for: Data("si-notify-hello|\(nonce)".utf8), using: SymmetricKey(data: key))
             .map { String(format: "%02x", $0) }.joined()
     }
 

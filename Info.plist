@@ -8,7 +8,7 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>SI Push uses your local network only to reach your push server when it is on your home network.</string>
+	<string>SI Notify uses your local network only to reach your SI Notify server when it is on your home network.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
