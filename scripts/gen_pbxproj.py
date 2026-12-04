@@ -5,11 +5,13 @@ import os
 import sys
 
 ROOT = sys.argv[1]  # the SINotify project folder
-SOURCES = ["SINotifyApp.swift", "Keychain.swift", "APIClient.swift", "Alerts.swift", "ContentView.swift", "AppModel.swift", "HomeView.swift", "SettingsView.swift", "ConnectionBubble.swift", "Accessibility.swift", "Links.swift", "Finder.swift", "Screens.swift", "MessagesView.swift", "CheckHistory.swift", "MessageFilter.swift"]
+SOURCES = ["SINotifyApp.swift", "Keychain.swift", "APIClient.swift", "Alerts.swift", "ContentView.swift", "AppModel.swift", "HomeView.swift", "SettingsView.swift", "ConnectionBubble.swift", "Accessibility.swift", "Links.swift", "Finder.swift", "Screens.swift", "MessagesView.swift", "CheckHistory.swift", "MessageFilter.swift", "ShelfView.swift", "NotificationSettingsView.swift", "Feedback.swift", "Language.swift"]
 BUNDLE_ID = "local.sinotify"
+# Translations: the app's words, and the permission text iOS shows. English and Simplified Chinese.
+CATALOGS = ["Localizable.xcstrings", "InfoPlist.xcstrings"]
 # (target name, folder under Tests, source files, product type)
 TESTS = [
-    ("SINotifyTests", "Unit", ["LogicTests.swift", "AppModelTests.swift", "FinderTests.swift"], "com.apple.product-type.bundle.unit-test"),
+    ("SINotifyTests", "Unit", ["LogicTests.swift", "AppModelTests.swift", "FinderTests.swift", "OrganiseTests.swift", "LanguageTests.swift"], "com.apple.product-type.bundle.unit-test"),
     ("SINotifyUITests", "UI", ["SINotifyScreenTests.swift"], "com.apple.product-type.bundle.ui-testing"),
 ]
 
@@ -64,6 +66,8 @@ w("/* Begin PBXBuildFile section */")
 for f in SOURCES:
     w(f"\t\t{build_files[f]} /* {f} in Sources */ = {{isa = PBXBuildFile; fileRef = {file_refs[f]} /* {f} */; }};")
 w(f"\t\t{ASSETS_BUILD} /* Assets.xcassets in Resources */ = {{isa = PBXBuildFile; fileRef = {ASSETS_REF} /* Assets.xcassets */; }};")
+for f in CATALOGS:
+    w(f"\t\t{oid('buildfile.' + f)} /* {f} in Resources */ = {{isa = PBXBuildFile; fileRef = {oid('fileref.' + f)} /* {f} */; }};")
 for name, _, files, _ in TESTS:
     for f in files:
         w(f"\t\t{tid('build', f)} /* {f} in Sources */ = {{isa = PBXBuildFile; fileRef = {tid('ref', f)} /* {f} */; }};")
@@ -79,6 +83,8 @@ w("")
 w("/* Begin PBXFileReference section */")
 for f in SOURCES:
     w(f"\t\t{file_refs[f]} /* {f} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {f}; sourceTree = \"<group>\"; }};")
+for f in CATALOGS:
+    w(f"\t\t{oid('fileref.' + f)} /* {f} */ = {{isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = {f}; sourceTree = \"<group>\"; }};")
 w(f"\t\t{PRODUCT} /* SINotify.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SINotify.app; sourceTree = BUILT_PRODUCTS_DIR; }};")
 w(f"\t\t{ASSETS_REF} /* Assets.xcassets */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = \"<group>\"; }};")
 for name, _, files, _ in TESTS:
@@ -125,6 +131,8 @@ w("\t\t\tchildren = (")
 for f in SOURCES:
     w(f"\t\t\t\t{file_refs[f]} /* {f} */,")
 w(f"\t\t\t\t{ASSETS_REF} /* Assets.xcassets */,")
+for f in CATALOGS:
+    w(f"\t\t\t\t{oid('fileref.' + f)} /* {f} */,")
 w("\t\t\t);")
 w("\t\t\tpath = SINotify;")
 w("\t\t\tsourceTree = \"<group>\";")
@@ -195,6 +203,7 @@ w("\t\t\thasScannedForEncodings = 0;")
 w("\t\t\tknownRegions = (")
 w("\t\t\t\ten,")
 w("\t\t\t\tBase,")
+w("\t\t\t\t\"zh-Hans\",")
 w("\t\t\t);")
 w(f"\t\t\tmainGroup = {MAIN_GROUP};")
 w(f"\t\t\tproductRefGroup = {PRODUCTS_GROUP} /* Products */;")
@@ -215,6 +224,8 @@ w("\t\t\tisa = PBXResourcesBuildPhase;")
 w("\t\t\tbuildActionMask = 2147483647;")
 w("\t\t\tfiles = (")
 w(f"\t\t\t\t{ASSETS_BUILD} /* Assets.xcassets in Resources */,")
+for f in CATALOGS:
+    w(f"\t\t\t\t{oid('buildfile.' + f)} /* {f} in Resources */,")
 w("\t\t\t);")
 w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
 w("\t\t};")
@@ -242,6 +253,8 @@ common_project = [
     "SDKROOT = iphoneos;",
     "SWIFT_VERSION = 5.0;",
     "SWIFT_STRICT_CONCURRENCY = minimal;",
+    "SWIFT_EMIT_LOC_STRINGS = YES;",
+    "LOCALIZATION_PREFERS_STRING_CATALOGS = YES;",
     "TARGETED_DEVICE_FAMILY = \"1,2\";",
 ]
 target_common = [

@@ -1,12 +1,21 @@
 import SwiftUI
 
+// The Settings tab and the About page. Display choices have their own file (Accessibility.swift), as do
+// mute and quiet hours (NotificationSettingsView.swift) and feedback (Feedback.swift).
+
 // Light or dark. Dark unless the user picks something else.
 enum Appearance: String, CaseIterable, Identifiable {
     case dark, light, system
 
     static let key = "appearance"
     var id: String { rawValue }
-    var label: String { rawValue.capitalized }
+    var label: String {
+        switch self {
+        case .dark: String(localized: "Dark")
+        case .light: String(localized: "Light")
+        case .system: String(localized: "System")
+        }
+    }
 
     var colorScheme: ColorScheme? {
         switch self {
@@ -57,13 +66,13 @@ struct SettingsView: View {
                 Button("Send test alert") {
                     Task {
                         guard await Alerts.requestPermission() else {
-                            alertStatus = "Notifications are off for SI Notify."
+                            alertStatus = String(localized: "Notifications are off for SI Notify.")
                             alertsDenied = true
                             return
                         }
                         alertsDenied = false
-                        await Alerts.sendTest(title: "Test alert", body: "SI Notify test", id: UUID().uuidString)
-                        alertStatus = "Test alert sent. It appears in a few seconds."
+                        await Alerts.sendTest(title: String(localized: "Test alert"), body: String(localized: "SI Notify test"), id: UUID().uuidString)
+                        alertStatus = String(localized: "Test alert sent. It appears in a few seconds.")
                     }
                 }
                 if alertsDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
@@ -72,8 +81,19 @@ struct SettingsView: View {
             } header: {
                 Text("Alerts")
             } footer: {
-                Text(alertStatus.isEmpty ? "The first time, iOS asks you to allow notifications." : alertStatus)
+                Text(alertStatus.isEmpty ? String(localized: "The first time, iOS asks you to allow notifications.") : alertStatus)
             }
+            // Only for servers that can mute.
+            if model.muting != nil {
+                Section {
+                    NavigationLink {
+                        NotificationSettingsView(model: model)
+                    } label: {
+                        Label("Mute & quiet hours", systemImage: "bell.slash")
+                    }
+                }
+            }
+            FeedbackSection()
             Section {
                 NavigationLink {
                     AboutView()
@@ -177,7 +197,7 @@ struct SettingsView: View {
 // What the app is and what it does with your information.
 struct AboutView: View {
     private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? String(localized: "Unknown")
     }
 
     var body: some View {
@@ -226,6 +246,9 @@ struct AboutView: View {
                 Text("Tools report to your SI Notify server. It includes a sender for AI assistants, agents and scripts on Mac, Windows and Linux. In the server folder, this prints the setup for apps that accept MCP servers:")
                 command("python3 sender/si_notify.py snippet mcp")
                 Text("The server's README lists the other tools and how to send with a web request.")
+            }
+            Section("Pins, archive and mute") {
+                Text("Pinned messages stay at the top and Clear all leaves them. Archived messages are kept on your server until you delete them. Muted senders and quiet hours stop notifications; the messages still arrive, and during quiet hours errors still notify.")
             }
             Section("Deleted messages") {
                 Text("Cleared and deleted messages go to Trash on your server for \(ServerMessage.keepDays) days. There you can restore them, or delete them forever.")

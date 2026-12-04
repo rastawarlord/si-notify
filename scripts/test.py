@@ -44,6 +44,10 @@ def main():
         if subprocess.call([sys.executable, "-m", "unittest", "discover", "-s", "sender"], cwd=SERVER):
             failed.append("server")
 
+    print("== Translations", flush=True)
+    if subprocess.call([sys.executable, os.path.join(APP, "scripts", "strings.py"), "--audit"]):
+        failed.append("translations")
+
     print("== App tests", flush=True)
     sys.path.insert(0, os.path.join(SERVER, "sender"))
     import fake_tunnel

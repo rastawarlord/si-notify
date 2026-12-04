@@ -1,0 +1,36 @@
+# The "Request a feature" form, opened by the app's Settings > Feedback.
+name: Request a feature / 功能建议
+description: Something SI Notify should be able to do. 希望增加的功能。
+title: "[Feature] "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste your pairing code, notify token or server address here.** You may write in English or Chinese.
+
+        **请不要在这里粘贴配对码、通知令牌或服务器地址。** 可以用中文或英文填写。
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / 范围
+      options: ["iPhone app / iPhone 应用", "Server / 服务器", "Web app / 网页应用", "Sender script / 发送脚本", "Not sure / 不确定"]
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do? / 你想完成什么？
+      description: Describe the need before the solution. 请先描述需求，再描述方案。
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help? / 什么能帮到你？
+    validations:
+      required: true
+  - type: textarea
+    id: otherwise
+    attributes:
+      label: How do you manage today? / 目前是怎么做的？

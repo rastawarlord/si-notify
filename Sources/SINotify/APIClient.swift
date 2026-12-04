@@ -1,5 +1,12 @@
 import Foundation
 
+// Everything the app says to the si-notify server, and the shapes of what comes back.
+//
+// The server speaks small JSON requests. Reading uses GET with the pairing code in the "x-pair-code"
+// header; changing something uses POST with the code inside the body. Fields that newer servers add are
+// optional here, so the app keeps working with an older server and simply hides what it can't do.
+// Replies may arrive compressed (gzip); URLSession unpacks them by itself.
+
 // One message as the si-notify server returns it.
 struct ServerMessage: Codable, Identifiable, Hashable {
     let id: String
@@ -10,12 +17,26 @@ struct ServerMessage: Codable, Identifiable, Hashable {
     var source: String? = nil
     var secure: Bool? = nil  // false: it reached the server without encryption.
     var deletedAt: String? = nil  // Set while it is in the trash.
+    var pinned: Bool? = nil       // true: kept at the top, safe from Clear all and from the inbox limit.
+    var silent: String? = nil     // "muted" or "quiet": it arrived without a notification.
+    var archivedAt: String? = nil // Set while it is in the archive.
+
+    var isPinned: Bool { pinned == true }
+
+    // Why no notification was sent for it, in words, or nil if one was.
+    var silentText: String? {
+        switch silent {
+        case "muted": String(localized: "Silent: muted sender")
+        case "quiet": String(localized: "Silent: quiet hours")
+        default: nil
+        }
+    }
 
     // "27 days left" before the trash deletes it for good.
     func trashTimeLeft(keepDays: Int = ServerMessage.keepDays, now: Date = Date()) -> String {
         guard let deleted = deletedAt.flatMap(parseISODate) else { return "" }
         let days = max(1, Int((deleted.addingTimeInterval(Double(keepDays) * 86400).timeIntervalSince(now) / 86400).rounded(.up)))
-        return days == 1 ? "1 day left" : "\(days) days left"
+        return days == 1 ? String(localized: "1 day left") : String(localized: "\(days) days left")
     }
 
     static let keepDays = 30  // How long the server keeps trash.
@@ -38,6 +59,52 @@ struct MessagesResponse: Codable {
     var connections: [Connection]? = nil  // Missing from older servers.
     var server: ServerInfo? = nil
     var trash: Int? = nil  // How many are in the trash. Missing from servers that have none.
+    var archive: Int? = nil  // How many are archived. Missing from servers without an archive.
+    var muting: Muting? = nil  // Muted senders and quiet hours. Missing from servers without them.
+}
+
+// Which senders and which hours stay silent. The server keeps this, because it sends the notifications.
+struct Muting: Codable, Equatable {
+    var senders: [String]
+    var quiet: QuietHours
+}
+
+// A daily window with no notifications, except for errors. start and end are "HH:mm" in timeZone.
+struct QuietHours: Codable, Equatable {
+    var on: Bool
+    var start: String
+    var end: String
+    var timeZone: String
+
+    // A time of day as a Date today, for the time pickers.
+    static func date(from clock: String, calendar: Calendar = .current) -> Date {
+        let parts = clock.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2 else { return Date() }
+        return calendar.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: Date()) ?? Date()
+    }
+
+    // The "HH:mm" the server expects, from a picked time.
+    static func clock(from date: Date, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+    }
+}
+
+// What pinning did. refused: over the limit of pins. trashed: pushed out of a full inbox by unpinning.
+struct PinReply: Codable {
+    let changed: Int
+    let refused: Int
+    let trashed: Int
+}
+
+// What archiving did. kept: left in the inbox because the archive is full.
+struct ArchiveReply: Codable {
+    let archived: Int
+    let kept: Int
+}
+
+private struct MutingReply: Codable {
+    let muting: Muting
 }
 
 struct TrashResponse: Codable {
@@ -72,10 +139,21 @@ struct ServerInfo: Codable, Equatable {
     let tunnel: Tunnel
     let finder: FinderState
 
+    // The server's state codes, in the user's language.
+    static func word(for state: String) -> String {
+        switch state {
+        case "up": String(localized: "Up")
+        case "starting": String(localized: "Starting")
+        case "down": String(localized: "Down")
+        case "off": String(localized: "Off")
+        default: state.capitalized
+        }
+    }
+
     // "Up · 5:20 PM"
     var tunnelText: String {
         let checked = tunnel.checkedAt.flatMap(parseISODate)
-        return [tunnel.state.capitalized, checked?.formatted(date: .omitted, time: .shortened)]
+        return [Self.word(for: tunnel.state), checked?.formatted(date: .omitted, time: .shortened)]
             .compactMap { $0 }.joined(separator: " · ")
     }
 }
@@ -118,11 +196,11 @@ enum APIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .http(403):
-            return "Wrong pairing code, or the server refused it. After 5 wrong tries the server blocks this address for 5 hours."
-        case .http(let code): return "Server returned HTTP \(code)."
+            return String(localized: "Wrong pairing code, or the server refused it. After 5 wrong tries the server blocks this address for 5 hours.")
+        case .http(let code): return String(localized: "Server returned HTTP \(code).")
         case .blocked(let seconds):
             let until = Date().addingTimeInterval(TimeInterval(seconds))
-            return "Too many wrong pairing codes. The server blocks this address until \(until.formatted(date: .omitted, time: .shortened))."
+            return String(localized: "Too many wrong pairing codes. The server blocks this address until \(until.formatted(date: .omitted, time: .shortened)).")
         }
     }
 }
@@ -131,10 +209,10 @@ enum APIError: LocalizedError {
 func connectionProblem(_ error: Error) -> String {
     switch (error as? URLError)?.code {
     case .secureConnectionFailed:
-        return "Secure connection failed (TLS error). This address didn't answer with https."
+        return String(localized: "Secure connection failed (TLS error). This address didn't answer with https.")
     case .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot,
          .serverCertificateNotYetValid:
-        return "The server's https certificate isn't trusted."
+        return String(localized: "The server's https certificate isn't trusted.")
     default:
         return error.localizedDescription
     }
@@ -186,6 +264,63 @@ struct APIClient {
         for part in parts(ids) {
             _ = try await post("api/trash/delete", ["ids": part])
         }
+    }
+
+    // Pins (or unpins) these messages.
+    func pin(ids: [String], pinned: Bool) async throws -> PinReply {
+        var total = PinReply(changed: 0, refused: 0, trashed: 0)
+        for part in parts(ids) {
+            let reply = try JSONDecoder().decode(PinReply.self, from: try await post("api/messages/pin", ["ids": part, "pinned": pinned]))
+            total = PinReply(changed: total.changed + reply.changed, refused: total.refused + reply.refused,
+                             trashed: total.trashed + reply.trashed)
+        }
+        return total
+    }
+
+    // Moves these messages from the inbox to the archive.
+    func archive(ids: [String]) async throws -> ArchiveReply {
+        var total = ArchiveReply(archived: 0, kept: 0)
+        for part in parts(ids) {
+            let reply = try JSONDecoder().decode(ArchiveReply.self, from: try await post("api/messages/archive", ["ids": part]))
+            total = ArchiveReply(archived: total.archived + reply.archived, kept: total.kept + reply.kept)
+        }
+        return total
+    }
+
+    // Newest first.
+    func fetchArchive() async throws -> [ServerMessage] {
+        var request = URLRequest(url: settings.serverURL.appendingPathComponent("api/archive"))
+        request.timeoutInterval = 30
+        request.setValue(settings.pairCode, forHTTPHeaderField: "x-pair-code")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try check(response)
+        return try JSONDecoder().decode(TrashResponse.self, from: data).messages
+    }
+
+    // Moves archived messages back to the inbox.
+    func restoreArchived(ids: [String]) async throws -> RestoreReply {
+        var total = RestoreReply(restored: 0, kept: 0)
+        for part in parts(ids) {
+            let reply = try JSONDecoder().decode(RestoreReply.self, from: try await post("api/archive/restore", ["ids": part]))
+            total = RestoreReply(restored: total.restored + reply.restored, kept: total.kept + reply.kept)
+        }
+        return total
+    }
+
+    // Deletes archived messages. They go to the trash, not straight away for good.
+    func deleteArchived(ids: [String]) async throws {
+        for part in parts(ids) {
+            _ = try await post("api/archive/delete", ["ids": part])
+        }
+    }
+
+    func mute(sender: String, muted: Bool) async throws -> Muting {
+        try JSONDecoder().decode(MutingReply.self, from: try await post("api/mute", ["sender": sender, "muted": muted])).muting
+    }
+
+    func setQuiet(_ quiet: QuietHours) async throws -> Muting {
+        let data = try await post("api/quiet", ["on": quiet.on, "start": quiet.start, "end": quiet.end, "timeZone": quiet.timeZone])
+        return try JSONDecoder().decode(MutingReply.self, from: data).muting
     }
 
     // The server limits the size of a request, so a very long list goes in parts.

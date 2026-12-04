@@ -55,6 +55,37 @@ final class SINotifyScreenTests: XCTestCase {
         XCTAssertTrue(containing("Not secure. This connection can't be trusted.").exists)
     }
 
+    // MARK: Chinese
+
+    func testTheAppWorksInSimplifiedChinese() throws {
+        let title = "构建完成 " + unique()
+        try post("/api/notify", ["title": title, "body": "所有检查都通过了", "source": "电脑 - 小明"])
+        app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        type(server, into: app.textFields["服务器地址"])
+        type(pairCode, into: app.secureTextFields["配对码"])
+        app.buttons["连接"].tap()
+        app.alerts["不安全的连接"].buttons["仍要连接"].tap()
+        for later in ["以后", "Not Now"] {
+            let button = springboard.buttons[later].exists ? springboard.buttons[later] : app.buttons[later]
+            if button.waitForExistence(timeout: 5) { button.tap(); break }
+        }
+        for tab in ["首页", "消息", "设置"] {
+            XCTAssertTrue(app.tabBars.buttons[tab].waitForExistence(timeout: 10), tab)
+        }
+        app.tabBars.buttons["消息"].tap()
+        XCTAssertTrue(app.buttons["全部清除"].waitForExistence(timeout: 10))
+        XCTAssertTrue(containing(title).waitForExistence(timeout: 10), "what the sender wrote is shown as sent")
+        // Return puts the keyboard away; while it is up it covers the tabs.
+        type("检查\n", into: app.textFields["搜索消息"])
+        XCTAssertTrue(containing(title).waitForExistence(timeout: 5))
+        openTab("设置")
+        scrollTo(app.buttons["关于"])
+        app.buttons["关于"].tap()
+        scrollTo(containing("没有广告"))
+    }
+
     // MARK: Home and Messages
 
     func testBubblesUnreadBoxAndAcknowledge() throws {
@@ -276,6 +307,150 @@ final class SINotifyScreenTests: XCTestCase {
         app.buttons["Clear filters"].tap()
         XCTAssertTrue(zebra.waitForExistence(timeout: 10))
         XCTAssertFalse(yak.exists)
+    }
+
+    // A row in selection mode is a button holding the whole message.
+    private func row(_ title: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+    }
+
+    private func unique() -> String { String(UUID().uuidString.prefix(6)).lowercased() }
+
+    func testPinnedMessagesStayThroughClearAll() throws {
+        let tag = unique(), keep = "Keep \(tag)", drop = "Drop \(tag)"
+        try post("/api/notify", ["title": keep])
+        try post("/api/notify", ["title": drop])
+        connect()
+        openTab("Messages")
+        let kept = app.staticTexts[keep].firstMatch
+        XCTAssertTrue(kept.waitForExistence(timeout: 10))
+
+        // Press and hold, then pin.
+        kept.press(forDuration: 1.2)
+        app.buttons["Pin message"].tap()
+        XCTAssertTrue(app.images["Pinned"].firstMatch.waitForExistence(timeout: 10))
+        attach("Pinned")
+
+        app.buttons["Clear all"].firstMatch.tap()
+        let warning = app.alerts["Warning: unread messages"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 10))
+        XCTAssertTrue(warning.staticTexts.matching(NSPredicate(format: "label CONTAINS 'pinned message stays'")).firstMatch.exists)
+        warning.buttons["Clear all, including unread"].tap()
+        wait(for: app.staticTexts[drop].firstMatch, toSatisfy: "exists == false")
+        XCTAssertTrue(kept.exists)
+        XCTAssertFalse(app.buttons["Clear all"].firstMatch.isEnabled, "only the pin is left")
+
+        // Deleting the pinned one on purpose asks first.
+        app.navigationBars["Messages"].buttons["Select"].tap()
+        row(keep).tap()
+        app.buttons["Delete"].tap()
+        let asked = app.alerts.firstMatch
+        XCTAssertTrue(asked.waitForExistence(timeout: 5))
+        XCTAssertTrue(asked.staticTexts.matching(NSPredicate(format: "label CONTAINS 'pinned'")).firstMatch.exists)
+        asked.buttons["Cancel"].tap()
+        XCTAssertTrue(row(keep).exists)
+
+        // Unpin from the selection bar.
+        app.buttons["Unpin"].tap()
+        wait(for: app.images["Pinned"].firstMatch, toSatisfy: "exists == false")
+    }
+
+    func testArchiveThenSearchArchiveAndTrash() throws {
+        let tag = unique(), one = "First \(tag)", two = "Second \(tag)"
+        try post("/api/notify", ["title": one])
+        try post("/api/notify", ["title": two])
+        connect()
+        openTab("Messages")
+        XCTAssertTrue(app.staticTexts[one].firstMatch.waitForExistence(timeout: 10))
+
+        // Archive two at once, take it back, archive again.
+        func archiveBoth() {
+            app.navigationBars["Messages"].buttons["Select"].tap()
+            row(one).tap()
+            row(two).tap()
+            app.buttons["Archive"].tap()
+            wait(for: app.staticTexts[one].firstMatch, toSatisfy: "exists == false")
+        }
+        archiveBoth()
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(app.staticTexts[one].firstMatch.waitForExistence(timeout: 10))
+        archiveBoth()
+
+        app.buttons["Open Archive"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Archive"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[one].firstMatch.waitForExistence(timeout: 10))
+        attach("Archive")
+        type("second \(tag)\n", into: app.textFields["Search messages"])
+        wait(for: app.staticTexts[one].firstMatch, toSatisfy: "exists == false")
+        app.buttons["Delete shown"].tap()
+        let toTrash = app.alerts["Move to Trash?"]
+        XCTAssertTrue(toTrash.waitForExistence(timeout: 5))
+        toTrash.buttons["Delete"].tap()
+        XCTAssertTrue(app.staticTexts["No messages match."].waitForExistence(timeout: 10))
+        app.buttons["Clear filters"].tap()
+        XCTAssertTrue(app.staticTexts[one].firstMatch.waitForExistence(timeout: 5), "the hidden one was left alone")
+        app.navigationBars["Archive"].buttons.element(boundBy: 0).tap()
+
+        // In the Trash, delete only what the search shows.
+        app.buttons["Trash"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Trash"].waitForExistence(timeout: 5))
+        type("second \(tag)\n", into: app.textFields["Search messages"])
+        XCTAssertTrue(app.staticTexts[two].firstMatch.waitForExistence(timeout: 10))
+        attach("Trash search")
+        app.buttons["Delete shown forever"].tap()
+        let forever = app.alerts["Delete forever?"]
+        XCTAssertTrue(forever.waitForExistence(timeout: 5))
+        XCTAssertTrue(forever.staticTexts["You can never get this message back."].exists)
+        forever.buttons["Delete forever"].tap()
+        // The Trash may now be empty, or hold other messages that the search hides.
+        wait(for: app.staticTexts[two].firstMatch, toSatisfy: "exists == false")
+    }
+
+    func testMuteASenderAndSetQuietHours() throws {
+        let tag = unique(), sender = "Linux - Loud \(tag)", title = "Hush \(tag)"
+        try post("/api/status", ["source": sender])
+        connect()
+        openTab("Settings")
+        scrollTo(app.buttons["Mute & quiet hours"])
+        app.buttons["Mute & quiet hours"].tap()
+        let mute = app.switches[sender]
+        scrollTo(mute)
+        mute.switches.firstMatch.tap()
+        wait(for: mute, toSatisfy: "value == '1'")
+        attach("Muted")
+
+        try post("/api/notify", ["title": title, "source": sender])
+        openTab("Messages")
+        pullToRefresh()
+        XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 10), "muted messages still arrive")
+        XCTAssertTrue(containing("Silent: muted sender").waitForExistence(timeout: 5))
+
+        openTab("Settings")
+        if !app.switches["Quiet hours"].exists {
+            scrollTo(app.buttons["Mute & quiet hours"])
+            app.buttons["Mute & quiet hours"].tap()
+        }
+        let quiet = app.switches["Quiet hours"]
+        XCTAssertTrue(quiet.waitForExistence(timeout: 5))
+        let save = app.buttons["Save quiet hours"]
+        XCTAssertFalse(save.isEnabled, "nothing changed yet")
+        quiet.switches.firstMatch.tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5))
+        save.tap()
+        wait(for: save, toSatisfy: "enabled == false")
+        attach("Quiet hours")
+        // Leave the shared test server as it was.
+        quiet.switches.firstMatch.tap()
+        save.tap()
+        wait(for: save, toSatisfy: "enabled == false")
+    }
+
+    func testSettingsOffersFeedback() {
+        connect()
+        openTab("Settings")
+        scrollTo(app.buttons["Report a bug"])
+        scrollTo(app.buttons["Request a feature"])
+        scrollTo(containing("Only the app and iOS versions"))
     }
 
     func testEveryTitleIsCentered() {

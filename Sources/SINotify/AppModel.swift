@@ -1,7 +1,9 @@
 import Foundation
 import Observation
 
-// Message state shared by the Home and Messages tabs.
+// The app's single source of truth: what the server last said, and every action that changes it.
+// Home, Messages, Trash, Archive and Settings all read from here. Actions send one request, then ask
+// the server again, so the screens only ever show what the server really holds.
 @MainActor
 @Observable
 final class AppModel {
@@ -18,8 +20,13 @@ final class AppModel {
     private(set) var trashCount: Int?  // nil: this server has no trash.
     private(set) var trash: [ServerMessage] = []
     private(set) var undo: UndoOffer?  // What can be taken back right now.
-    private(set) var trashNotice = ""
+    private(set) var trashNotice = ""  // Something the Trash or Archive screen needs to say.
+    private(set) var listNotice = ""   // Something the Messages screen needs to say.
     var hasTrash: Bool { trashCount != nil }
+    private(set) var archiveCount: Int?  // nil: this server has no archive (and no pins).
+    private(set) var archive: [ServerMessage] = []
+    var hasArchive: Bool { archiveCount != nil }
+    private(set) var muting: Muting?     // nil: this server can't mute.
     let checks: CheckLog
     private var lastSearch = Date.distantPast
     // Automatic checks wait until then, so a rejected code doesn't use up the server's tries.
@@ -51,6 +58,8 @@ final class AppModel {
             pausedUntil = .distantPast
             server = response.server
             trashCount = response.trash
+            archiveCount = response.archive
+            muting = response.muting
             await keepFinderCurrent()
         } catch {
             // Leaving a screen cancels a request; that says nothing about the server.
@@ -65,12 +74,12 @@ final class AppModel {
     func findServer(forced: Bool = false) async {
         guard let finder, forced || Date().timeIntervalSince(lastSearch) > 60 else { return }
         lastSearch = Date()
-        notice = "Looking for a new address…"
+        notice = String(localized: "Looking for a new address…")
         if let url = await finder.findServer(insteadOf: settings.serverURL) {
             notice = ""
             onMoved?(url)
         } else {
-            notice = "No new address found."
+            notice = String(localized: "No new address found.")
         }
     }
 
@@ -81,7 +90,7 @@ final class AppModel {
             notice = ""
             await refresh()
         } catch {
-            notice = "The finder setting wasn't changed. \(connectionProblem(error))"
+            notice = String(localized: "The finder setting wasn't changed. \(connectionProblem(error))")
         }
     }
 
@@ -90,7 +99,7 @@ final class AppModel {
         do {
             try await APIClient(settings: settings).requestNewAddress()
         } catch {
-            notice = "No new address was made. \(connectionProblem(error))"
+            notice = String(localized: "No new address was made. \(connectionProblem(error))")
             return
         }
         var moved = false
@@ -98,7 +107,7 @@ final class AppModel {
         onMoved = { url in moved = true; report?(url) }
         defer { onMoved = report }
         for _ in 0..<tries where !moved {
-            notice = "Waiting for the new address…"
+            notice = String(localized: "Waiting for the new address…")
             try? await Task.sleep(for: wait)
             if Task.isCancelled { return }
             await findServer(forced: true)
@@ -132,33 +141,142 @@ final class AppModel {
     }
 
     // Looks for new messages first, so the question counts what is really there.
-    // With a filter on, only the messages it shows are cleared.
+    // With a filter on, only the messages it shows are cleared. Pinned messages are never included.
     func prepareClear(matching filter: MessageFilter = MessageFilter()) async -> ClearRequest? {
         await refresh()
         let found = filter.apply(messages)
-        guard error.isEmpty, !found.isEmpty, hasTrash || !filter.isOn else { return nil }
-        return ClearRequest(ids: found.map(\.id), unread: filter.isOn ? found.filter { !$0.acked }.count : unacked,
-                            hasTrash: hasTrash, shownOnly: filter.isOn)
+        let going = found.filter { !$0.isPinned }
+        guard error.isEmpty, !going.isEmpty, hasTrash || !filter.isOn else { return nil }
+        let staying = found.count - going.count
+        // Unfiltered with nothing pinned, the server's own unread count is the truest.
+        let unread = !filter.isOn && staying == 0 ? unacked : going.filter { !$0.acked }.count
+        return ClearRequest(ids: going.map(\.id), unread: unread, hasTrash: hasTrash, shownOnly: filter.isOn,
+                            pinsStaying: staying)
     }
 
     func clearMessages(_ request: ClearRequest) {
         Task { await remove(ids: request.ids, offerUndo: request.hasTrash) }
     }
 
-    // Deletes the chosen messages. If any is unread it returns the question to ask first;
+    // Deletes the chosen messages. If any is unread or pinned it returns the question to ask first;
     // otherwise they go straight to the trash, where Undo can bring them back.
     func deleteSelected(_ chosen: [ServerMessage]) -> ClearRequest? {
         guard hasTrash, !chosen.isEmpty else { return nil }
-        let request = ClearRequest(ids: chosen.map(\.id), unread: chosen.filter { !$0.acked }.count, selected: true)
-        if request.unread > 0 { return request }
+        let request = ClearRequest(ids: chosen.map(\.id), unread: chosen.filter { !$0.acked }.count, selected: true,
+                                   pinned: chosen.filter(\.isPinned).count)
+        if request.unread > 0 || request.pinned > 0 { return request }
         clearMessages(request)
         return nil
     }
 
-    // One message, to the trash.
-    func delete(_ message: ServerMessage) {
-        guard hasTrash else { return }
+    // One message, to the trash. A pinned one is asked about first: the question is returned.
+    @discardableResult
+    func delete(_ message: ServerMessage) -> ClearRequest? {
+        guard hasTrash else { return nil }
+        if message.isPinned { return deleteSelected([message]) }
         Task { await remove(ids: [message.id], offerUndo: true) }
+        return nil
+    }
+
+    // MARK: Pins
+
+    func setPinned(_ ids: [String], _ pinned: Bool) async {
+        guard hasArchive, !ids.isEmpty else { return }
+        do {
+            let reply = try await APIClient(settings: settings).pin(ids: ids, pinned: pinned)
+            var notes: [String] = []
+            if reply.refused > 0 { notes.append(String(localized: "No more pins: \(reply.refused) not pinned.")) }
+            if reply.trashed > 0 { notes.append(String(localized: "The inbox is full. \(reply.trashed) moved to Trash.")) }
+            listNotice = joinSentences(notes)
+            await refresh()
+        } catch {
+            fail(error)
+        }
+    }
+
+    // MARK: Archive
+
+    func archive(ids: [String]) async {
+        guard hasArchive, !ids.isEmpty else { return }
+        do {
+            let reply = try await APIClient(settings: settings).archive(ids: ids)
+            listNotice = reply.kept == 0 ? "" : String(localized: "The archive is full. \(reply.kept) stayed in Messages.")
+            if reply.archived > 0 { undo = UndoOffer(ids: ids, archived: true) }
+            await refresh()
+        } catch {
+            fail(error)
+        }
+    }
+
+    func loadArchive() async {
+        await refresh()
+        guard error.isEmpty else { return }
+        do {
+            archive = try await APIClient(settings: settings).fetchArchive()
+        } catch {
+            fail(error)
+        }
+    }
+
+    func unarchive(ids: [String]) async {
+        do {
+            let reply = try await APIClient(settings: settings).restoreArchived(ids: ids)
+            trashNotice = reply.kept == 0 ? "" : String(localized: "The inbox is full. \(reply.kept) stayed in Archive.")
+            undo = nil
+            await loadArchive()
+        } catch {
+            fail(error)
+        }
+    }
+
+    // From the archive to the trash.
+    func deleteArchived(ids: [String]) async {
+        do {
+            try await APIClient(settings: settings).deleteArchived(ids: ids)
+            trashNotice = ""
+            await loadArchive()
+        } catch {
+            fail(error)
+        }
+    }
+
+    func clearNotices() {
+        listNotice = ""
+        trashNotice = ""
+    }
+
+    // MARK: Mute and quiet hours
+
+    func isMuted(_ sender: String) -> Bool { muting?.senders.contains(sender) == true }
+
+    func setMuted(_ sender: String, _ muted: Bool) async {
+        do {
+            muting = try await APIClient(settings: settings).mute(sender: sender, muted: muted)
+            listNotice = muted ? String(localized: "\(sender) is muted. Its messages arrive without a notification.") : ""
+        } catch {
+            fail(error)
+        }
+    }
+
+    // The phone's time zone goes with the times, so "22:00" means this phone's evening.
+    func setQuiet(on: Bool, start: String, end: String, timeZone: String = TimeZone.current.identifier) async {
+        guard start != end else {
+            listNotice = String(localized: "Quiet hours need different start and end times.")
+            return
+        }
+        do {
+            muting = try await APIClient(settings: settings).setQuiet(QuietHours(on: on, start: start, end: end, timeZone: timeZone))
+            listNotice = ""
+        } catch {
+            fail(error)
+        }
+    }
+
+    // Every sender worth offering to mute: connections, senders of listed messages, and muted ones.
+    var knownSenders: [String] {
+        var names = Set(connections.map(\.name) + messages.compactMap(\.source) + (muting?.senders ?? []))
+        names.remove("")
+        return names.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     private func remove(ids: [String], offerUndo: Bool) async {
@@ -174,7 +292,16 @@ final class AppModel {
     func undoDelete() async {
         guard let offer = undo else { return }
         undo = nil
-        await restore(ids: offer.ids)
+        if offer.archived {
+            do {
+                _ = try await APIClient(settings: settings).restoreArchived(ids: offer.ids)
+                await refresh()
+            } catch {
+                fail(error)
+            }
+        } else {
+            await restore(ids: offer.ids)
+        }
     }
 
     func dismissUndo(_ offer: UndoOffer.ID) {
@@ -194,7 +321,7 @@ final class AppModel {
     func restore(ids: [String]) async {
         do {
             let reply = try await APIClient(settings: settings).restore(ids: ids)
-            trashNotice = reply.kept == 0 ? "" : "The inbox is full. \(reply.kept) stayed in Trash."
+            trashNotice = reply.kept == 0 ? "" : String(localized: "The inbox is full. \(reply.kept) stayed in Trash.")
             undo = nil
             await loadTrash()
         } catch {
@@ -230,29 +357,56 @@ struct ClearRequest {
     var hasTrash = true
     var selected = false  // Chosen messages, not all of them.
     var shownOnly = false  // The messages a search or filter shows, not all of them.
+    var pinned = 0         // Pinned messages among the chosen ones.
+    var pinsStaying = 0    // Pinned messages that Clear all leaves behind.
 
-    var title: String { unread > 0 ? "Warning: unread messages" : shownOnly ? "Clear the messages shown?" : "Clear all messages?" }
+    var title: String {
+        if unread > 0 { return String(localized: "Warning: unread messages") }
+        if pinned > 0 { return String(localized: "Warning: pinned messages") }
+        return shownOnly ? String(localized: "Clear the messages shown?") : String(localized: "Clear all messages?")
+    }
 
+    // Whole sentences, so each can be translated as it stands.
     var message: String {
         let one = ids.count == 1 && (selected || shownOnly)
         let moving: String
         if selected {
-            moving = one ? "The selected message moves" : "The \(ids.count) selected messages move"
+            moving = one ? String(localized: "The selected message moves") : String(localized: "The \(ids.count) selected messages move")
         } else if shownOnly {
-            moving = one ? "The message shown moves" : "The \(ids.count) messages shown move"
+            moving = one ? String(localized: "The message shown moves") : String(localized: "The \(ids.count) messages shown move")
         } else {
-            moving = "All messages move"
+            moving = pinsStaying > 0 ? String(localized: "All other messages move") : String(localized: "All messages move")
         }
-        let fate = hasTrash
-            ? "\(moving) to Trash. You can restore \(one ? "it" : "them") for \(ServerMessage.keepDays) days."
-            : "This server has no Trash. The messages are deleted forever and you can never get them back."
-        guard unread > 0 else { return fate }
-        return "You haven't read \(unread == 1 ? "1 message" : "\(unread) messages"). \(fate)"
+        let fate: String
+        if !hasTrash {
+            fate = String(localized: "This server has no Trash. The messages are deleted forever and you can never get them back.")
+        } else if one {
+            fate = String(localized: "\(moving) to Trash. You can restore it for \(ServerMessage.keepDays) days.")
+        } else {
+            fate = String(localized: "\(moving) to Trash. You can restore them for \(ServerMessage.keepDays) days.")
+        }
+        var text: [String] = []
+        if unread == 1 { text.append(String(localized: "You haven't read 1 message.")) }
+        if unread > 1 { text.append(String(localized: "You haven't read \(unread) messages.")) }
+        if pinned == 1 { text.append(String(localized: "1 is pinned.")) }
+        if pinned > 1 { text.append(String(localized: "\(pinned) are pinned.")) }
+        text.append(fate)
+        if pinsStaying == 1 { text.append(String(localized: "1 pinned message stays.")) }
+        if pinsStaying > 1 { text.append(String(localized: "\(pinsStaying) pinned messages stay.")) }
+        return joinSentences(text)
     }
 
     var button: String {
-        let action = selected ? "Delete" : shownOnly ? "Clear shown" : "Clear all"
-        return unread > 0 ? "\(action), including unread" : action
+        if unread > 0 {
+            if selected { return String(localized: "Delete, including unread") }
+            return shownOnly ? String(localized: "Clear shown, including unread") : String(localized: "Clear all, including unread")
+        }
+        if pinned > 0 {
+            if selected { return String(localized: "Delete, including pinned") }
+            return shownOnly ? String(localized: "Clear shown, including pinned") : String(localized: "Clear all, including pinned")
+        }
+        if selected { return String(localized: "Delete") }
+        return shownOnly ? String(localized: "Clear shown") : String(localized: "Clear all")
     }
 }
 
@@ -260,6 +414,10 @@ struct ClearRequest {
 struct UndoOffer: Identifiable, Equatable {
     let id = UUID()
     let ids: [String]
+    var archived = false  // Moved to the archive rather than the trash.
 
-    var text: String { ids.count == 1 ? "1 message moved to Trash" : "\(ids.count) messages moved to Trash" }
+    var text: String {
+        let place = archived ? String(localized: "Archive") : String(localized: "Trash")
+        return ids.count == 1 ? String(localized: "1 message moved to \(place)") : String(localized: "\(ids.count) messages moved to \(place)")
+    }
 }

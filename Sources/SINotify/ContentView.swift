@@ -1,5 +1,12 @@
 import SwiftUI
 
+// The app's frame. With no saved server it shows the setup screen; otherwise the three tabs, which share
+// one AppModel. Also here: the https/http choice, the warning shown for every unsecured connection and
+// the list of permissions, because setup, Home, Settings and About all use them.
+//
+// Choosing another server address builds a fresh model (see .id below), so nothing from the old server
+// stays on screen. Forgetting the server also removes the check history and the finder's key.
+
 struct ContentView: View {
     @State private var settings: Settings? = Settings.load()
 
@@ -83,13 +90,15 @@ struct SchemePicker: View {
 
 // Shown wherever an http server is in use. Icon and words, so it doesn't rely on color.
 struct UnsecureWarning: View {
-    static let message = "This connection is not secure and can't be trusted. Others on the network can read or change your pairing code and messages."
+    static var message: String {
+        String(localized: "This connection is not secure and can't be trusted. Others on the network can read or change your pairing code and messages.")
+    }
 
     var brief = false  // One line for the Home screen.
 
     var body: some View {
         Label {
-            Text(brief ? "Not secure. This connection can't be trusted." : Self.message)
+            Text(brief ? String(localized: "Not secure. This connection can't be trusted.") : Self.message)
         } icon: {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         }
@@ -163,12 +172,12 @@ struct SetupView: View {
 
             Button("Connect") {
                 guard let url = serverAddress(address, defaultScheme: scheme) else {
-                    error = "Enter a server address that uses http or https."
+                    error = String(localized: "Enter a server address that uses http or https.")
                     return
                 }
                 let trimmed = code.trimmingCharacters(in: .whitespaces)
                 guard !trimmed.isEmpty else {
-                    error = "Enter the pairing code."
+                    error = String(localized: "Enter the pairing code.")
                     return
                 }
                 error = ""

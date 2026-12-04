@@ -1,0 +1,170 @@
+# The app's pipeline. Each stage runs only if the one before it passed:
+#
+#   lint  ->  unit tests  ->  screen tests  ->  release (version tags only)
+#                         ->  build         ->
+#
+# Cost: GitHub's standard runners are free for public repositories.
+# To publish a release: git tag v0.2.0 && git push origin v0.2.0
+# Security scanning is in codeql.yml.
+name: Pipeline
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push cancels the older run. A release run is never cancelled.
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  lint:
+    name: Lint and checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Workflows and the shell inside them (actionlint, ShellCheck)
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: Python (Ruff)
+        run: pipx run ruff==0.17.6 check --output-format=github .
+      - name: Tests for the issue triage script
+        run: python3 -m unittest discover -s .github/scripts
+      - name: The Xcode project matches its generator
+        run: |
+          python3 scripts/gen_pbxproj.py "$PWD"
+          git diff --exit-code -- SINotify.xcodeproj
+      - name: The Chinese string catalogs match their source
+        run: python3 scripts/strings.py --check
+      - name: No signing team or secrets committed
+        run: |
+          if grep -n DEVELOPMENT_TEAM SINotify.xcodeproj/project.pbxproj; then
+            echo "::error::A signing team is committed in the Xcode project."
+            exit 1
+          fi
+          if git grep -nE 'ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN [A-Z ]*PRIVATE KEY-----' -- . ':!.github'; then
+            echo "::error::Something that looks like a secret is committed."
+            exit 1
+          fi
+
+  unit-tests:
+    name: Unit tests
+    needs: lint
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Swift style report (does not fail the run)
+        run: xcrun swift-format lint --recursive Sources Tests 2> swift-format.txt || true
+      - name: Every string in the code has a Chinese translation
+        run: python3 scripts/strings.py --audit
+      - name: Unit tests on a simulator, with coverage
+        run: |
+          xcodebuild test -project SINotify.xcodeproj -scheme SINotify \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+            -only-testing:SINotifyTests -derivedDataPath build/ci \
+            -enableCodeCoverage YES -resultBundlePath build/unit.xcresult
+      - name: Coverage and style summary
+        if: always()
+        run: |
+          {
+            echo "### Unit test coverage"
+            echo '```'
+            xcrun xccov view --report --only-targets build/unit.xcresult || echo "No results."
+            echo '```'
+            echo "Swift style notes: $(wc -l < swift-format.txt | tr -d ' ') (see the swift-style artifact)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: swift-style
+          path: swift-format.txt
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: unit-test-results
+          path: build/unit.xcresult
+
+  screen-tests:
+    name: Screen tests (app with the real server)
+    needs: unit-tests
+    # They take about an hour, so pull requests stop at the unit tests.
+    if: github.event_name != 'pull_request'
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      # The tests expect the server's repository next to the app's.
+      - uses: actions/checkout@v7
+        with:
+          path: si-notify
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/si-notify-server
+          path: si-notify-server
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: si-notify-server
+      - name: Screen tests
+        working-directory: si-notify
+        run: python3 scripts/test.py --skip-server -only-testing:SINotifyUITests
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: screen-test-results
+          path: |
+            si-notify/build/test.log
+            si-notify/build/test/Logs/Test
+
+  build:
+    name: Release build
+    needs: unit-tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build for the iOS Simulator
+        run: |
+          xcodebuild build -project SINotify.xcodeproj -scheme SINotify -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/release
+      # A simulator build only. Installing on an iPhone needs signing with your own Apple ID.
+      - name: Package with a checksum
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent build/release/Build/Products/Release-iphonesimulator/SINotify.app \
+            dist/SINotify-simulator.zip
+          (cd dist && shasum -a 256 SINotify-simulator.zip > SINotify-simulator.zip.sha256)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-simulator-build
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: [screen-tests, build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: app-simulator-build
+          path: dist
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum -c SINotify-simulator.zip.sha256)
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "SI Notify $GITHUB_REF_NAME" --generate-notes \
+            --notes "The download is a build for the iOS Simulator (xcrun simctl install booted SINotify.app). For an iPhone, build from source in Xcode. / 下载内容为 iOS 模拟器版本；真机请用 Xcode 从源码编译。"

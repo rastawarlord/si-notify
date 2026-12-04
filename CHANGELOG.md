@@ -2,6 +2,14 @@
 
 ## 2026-12-04
 
+- A full GitHub pipeline: lint, unit tests, screen tests, release build, releases from version tags, CodeQL security scan, Dependabot. Fixed a check that could not fail: a committed signing team went unnoticed.
+- Simplified Chinese throughout the app, including the permission question. Chinese guide: `README.zh-CN.md`.
+- Pin messages (kept at the top, safe from Clear all and the inbox limit), archive them, mute senders and set quiet hours.
+- Select one or many messages to mark read, pin, archive or delete. Swipe and press-and-hold for single messages.
+- Search and filter in Trash and Archive too; while filtering, only the shown messages are restored or deleted.
+- Lighter on the device: check history appends one line per check, and the tunnel animation stops in Low Power Mode.
+- **Settings > Feedback** opens a bug report or feature request on GitHub; GitHub Actions labels and answers it.
+- Detailed README.
 - Search and filter in Messages: search the title, text and sender, show unread only or one sender. While filtering, **Select all**, **Mark shown read** and **Clear shown** leave hidden messages alone. Clearing part of the list needs a server with a Trash.
 - `docs/test-cases.md` lists what each feature should do and what checks it.
 

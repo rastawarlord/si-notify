@@ -1,0 +1,7 @@
+# Weekly pull requests when a newer version of a pipeline action is published.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

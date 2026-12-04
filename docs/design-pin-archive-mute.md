@@ -1,6 +1,6 @@
 # Design: pin, archive, mute and quiet hours
 
-2026-12-04. Waiting for approval.
+2026-12-04. Approved and built.
 
 ## Why
 

@@ -1,7 +1,13 @@
 import CryptoKit
 import Foundation
 
-// Learns the server's new address. The server posts it, encrypted, to a mailbox with a long random name.
+// Following the server to a new address. A quick tunnel gets a new address every time it restarts, so the
+// server can post it, sealed with AES-GCM, to a mailbox only the paired app knows.
+//
+// Anyone may write to such a mailbox, so nothing from it is trusted until: it opens with the key; the
+// address does not downgrade https to http; and the server there signs a fresh random number with the
+// same key. Only then is the pairing code sent to it.
+
 // The mailbox address and the key come from the server over the paired connection, and stay in the Keychain.
 struct Finder: Equatable {
     let mailbox: URL

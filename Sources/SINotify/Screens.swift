@@ -2,9 +2,10 @@ import SwiftUI
 
 // A centered page title, the same on every screen. It is in the list so it grows with large text sizes.
 struct ScreenTitle: View {
-    let text: String
+    let text: LocalizedStringResource
 
-    init(_ text: String) { self.text = text }
+    // A resource, so a literal at the call site is translated.
+    init(_ text: LocalizedStringResource) { self.text = text }
 
     var body: some View {
         Text(text)
@@ -21,8 +22,8 @@ struct ScreenTitle: View {
 extension View {
     // For screens that start with ScreenTitle. The bar keeps its name for the back button and VoiceOver,
     // but shows only buttons.
-    func centeredTitleScreen(_ name: String) -> some View {
-        navigationTitle(name)
+    func centeredTitleScreen(_ name: LocalizedStringResource) -> some View {
+        navigationTitle(Text(name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -57,11 +58,11 @@ struct ButtonPair<Content: View>: View {
 }
 
 struct PairLabel: View {
-    let text: String
+    let text: LocalizedStringResource
     let symbol: String
 
     var body: some View {
-        Label(text, systemImage: symbol)
+        Label { Text(text) } icon: { Image(systemName: symbol) }
             // A list would otherwise show the picture alone.
             .labelStyle(.titleAndIcon)
             .lineLimit(1)
@@ -94,7 +95,8 @@ struct SelectableMessage<Content: View>: View {
     }
 }
 
-// What to do with the chosen messages, at the bottom of the screen.
+// What to do with the chosen messages, at the bottom of the screen. The content is one or more
+// ButtonPair rows.
 struct SelectionBar<Content: View>: View {
     let count: Int
     @ViewBuilder var content: Content
@@ -102,7 +104,7 @@ struct SelectionBar<Content: View>: View {
     var body: some View {
         VStack(spacing: 8) {
             Text("\(count) selected").font(.footnote).accessibilityIdentifier("selected")
-            ButtonPair { content }
+            content
         }
         .padding()
         .background(.regularMaterial)
@@ -130,6 +132,9 @@ struct MessageText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
+                if message.isPinned {
+                    Image(systemName: "pin.fill").font(.caption).foregroundStyle(.orange).accessibilityLabel("Pinned")
+                }
                 Text(message.title).font(.headline)
                 Spacer()
                 if !message.acked {
@@ -140,6 +145,9 @@ struct MessageText: View {
                 MessageBody(content: message.body)
             }
             Text([message.source, message.displayDate].compactMap { $0 }.joined(separator: " · ")).font(.caption).detailText()
+            if let silence = message.silentText {
+                Label(silence, systemImage: "bell.slash").font(.caption).detailText()
+            }
             if message.secure == false {
                 Label("Sent without encryption", systemImage: "lock.open.fill")
                     .font(.caption)

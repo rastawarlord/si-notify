@@ -1,6 +1,7 @@
 import SwiftUI
 
-// Home tab: unread count, connection bubbles and server status.
+// Home tab: the unread count (tap it to open Messages), a bubble for every tool that reports in, and
+// the health of the server: connection, computer, tunnel and when it was last checked.
 struct HomeView: View {
     let model: AppModel
     var onShowMessages: () -> Void
@@ -73,7 +74,7 @@ struct HomeView: View {
                 }
                 // Only while the server answers: older news could mislead.
                 if model.error.isEmpty, let server = model.server {
-                    LabeledContent("Computer", value: server.keepsAwake ? "\(server.name) · staying awake" : server.name)
+                    LabeledContent("Computer", value: server.keepsAwake ? String(localized: "\(server.name) · staying awake") : server.name)
                     if server.tunnel.mode != "none" {
                         MiddleRow(title: "Tunnel") {
                             TunnelImage(state: server.tunnel.state, traffic: server.tunnel.traffic,
@@ -105,7 +106,7 @@ struct HomeView: View {
 
     private var statusText: String {
         if !model.error.isEmpty { return model.error }
-        return model.lastUpdated == nil ? "Connecting…" : "Connected"
+        return model.lastUpdated == nil ? String(localized: "Connecting…") : String(localized: "Connected")
     }
 
     private var statusColor: Color {
@@ -121,6 +122,8 @@ struct TunnelImage: View {
     let traffic: Int          // 0 to 3.
     var still = false         // Reduce motion.
     @AppStorage(Pref.colorBlind) private var colorBlind = false
+    // Animating costs processor time, so the dots also stop while the device is saving power.
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @ScaledMetric(relativeTo: .body) private var scaled = 18.0
 
     private var color: Color {
@@ -128,20 +131,30 @@ struct TunnelImage: View {
         return StatusStyle(status: state == "up" ? "ok" : "error", colorBlind: colorBlind).color
     }
 
-    private var words: String { ["no traffic", "light traffic", "busy", "heavy traffic"][min(max(traffic, 0), 3)] }
+    private var words: String { [String(localized: "no traffic"), String(localized: "light traffic"), String(localized: "busy"), String(localized: "heavy traffic")][min(max(traffic, 0), 3)] }
 
     var body: some View {
         let height = min(scaled, 28)
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: still || traffic == 0)) { time in
+        let moving = Self.moves(traffic: traffic, still: still, lowPower: lowPower)
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !moving)) { time in
             Canvas { context, size in
-                draw(in: context, size: size, seconds: still ? 0 : time.date.timeIntervalSinceReferenceDate)
+                draw(in: context, size: size, seconds: moving ? time.date.timeIntervalSinceReferenceDate : 0)
             }
+        }
+        // The system posts this from a background thread.
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in
+            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
         .frame(width: height * 2.8, height: height)
         .background(color.opacity(0.15), in: Capsule())
         .overlay(Capsule().stroke(color, lineWidth: 1.5))
         .accessibilityElement()
         .accessibilityLabel(words)
+    }
+
+    // The dots move only when there is traffic, motion is welcome and power isn't being saved.
+    static func moves(traffic: Int, still: Bool, lowPower: Bool) -> Bool {
+        traffic > 0 && !still && !lowPower
     }
 
     private func draw(in context: GraphicsContext, size: CGSize, seconds: Double) {

@@ -63,7 +63,7 @@ struct FilterBar: View {
                     .frame(minWidth: 44, minHeight: 32)
             }
             .accessibilityLabel("Filter")
-            .accessibilityValue(menuIsOn ? "On" : "Off")
+            .accessibilityValue(menuIsOn ? String(localized: "On") : String(localized: "Off"))
         }
         // Without this, a tap anywhere on the row would press the buttons in it.
         .buttonStyle(.borderless)

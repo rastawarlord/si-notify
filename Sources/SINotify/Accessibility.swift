@@ -1,5 +1,11 @@
 import SwiftUI
 
+// Display and accessibility choices, and Settings > Display & Accessibility.
+//
+// Each choice is one value in UserDefaults, named in Pref; list new ones in Pref.all so that "Reset to
+// defaults" covers them. DisplayPreferences applies them at the top of the app and on sheets. A status
+// is never shown by color alone: it always has words, and a shape on the dot unless switched off.
+
 // Display and accessibility choices, saved on the device.
 enum Pref {
     static let textSize = "textSize"
@@ -19,13 +25,13 @@ enum TextSize: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .system: "Match iPhone"
-        case .small: "Small"
-        case .medium: "Medium"
-        case .large: "Large"
-        case .extraLarge: "Extra large"
-        case .huge: "Huge"
-        case .largest: "Largest"
+        case .system: String(localized: "Match iPhone")
+        case .small: String(localized: "Small")
+        case .medium: String(localized: "Medium")
+        case .large: String(localized: "Large")
+        case .extraLarge: String(localized: "Extra large")
+        case .huge: String(localized: "Huge")
+        case .largest: String(localized: "Largest")
         }
     }
 
@@ -48,7 +54,14 @@ enum TextSize: String, CaseIterable, Identifiable {
 enum FontStyle: String, CaseIterable, Identifiable {
     case standard, rounded, serif, monospaced
     var id: String { rawValue }
-    var label: String { rawValue.capitalized }
+    var label: String {
+        switch self {
+        case .standard: String(localized: "Standard")
+        case .rounded: String(localized: "Rounded")
+        case .serif: String(localized: "Serif")
+        case .monospaced: String(localized: "Monospaced")
+        }
+    }
 
     var design: Font.Design {
         switch self {
@@ -63,7 +76,16 @@ enum FontStyle: String, CaseIterable, Identifiable {
 enum AccentChoice: String, CaseIterable, Identifiable {
     case blue, purple, pink, orange, teal, yellow
     var id: String { rawValue }
-    var label: String { rawValue.capitalized }
+    var label: String {
+        switch self {
+        case .blue: String(localized: "Blue")
+        case .purple: String(localized: "Purple")
+        case .pink: String(localized: "Pink")
+        case .orange: String(localized: "Orange")
+        case .teal: String(localized: "Teal")
+        case .yellow: String(localized: "Yellow")
+        }
+    }
 
     var color: Color {
         switch self {
@@ -88,10 +110,10 @@ struct StatusStyle {
         let good = colorBlind ? Color(red: 0.0, green: 0.45, blue: 0.9) : .green
         let bad = colorBlind ? Color(red: 0.84, green: 0.37, blue: 0.0) : .red
         switch status {
-        case "working": (label, color, symbol) = ("Working", good, "arrow.triangle.2.circlepath")
-        case "waiting": (label, color, symbol) = ("Waiting", .yellow, "pause.fill")
-        case "error": (label, color, symbol) = ("Error", bad, "xmark")
-        default: (label, color, symbol) = ("OK", good, "checkmark")
+        case "working": (label, color, symbol) = (String(localized: "Working"), good, "arrow.triangle.2.circlepath")
+        case "waiting": (label, color, symbol) = (String(localized: "Waiting"), .yellow, "pause.fill")
+        case "error": (label, color, symbol) = (String(localized: "Error"), bad, "xmark")
+        default: (label, color, symbol) = (String(localized: "OK"), good, "checkmark")
         }
     }
 }

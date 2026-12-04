@@ -9,7 +9,7 @@ enum Alerts {
     private static let delegate = AlertDelegate()
 
     static func setUp() {
-        let ack = UNNotificationAction(identifier: ackAction, title: "Mark read", options: [])
+        let ack = UNNotificationAction(identifier: ackAction, title: String(localized: "Mark read"), options: [])
         let taskCategory = UNNotificationCategory(
             identifier: category, actions: [ack], intentIdentifiers: [], options: []
         )

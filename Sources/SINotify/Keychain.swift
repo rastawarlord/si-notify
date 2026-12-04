@@ -1,6 +1,10 @@
 import Foundation
 import Security
 
+// What the app keeps between launches: the server address, the pairing code and the finder's key, all in
+// the device's Keychain. Also the rules for server addresses: only http and https, and https is assumed
+// when none is typed.
+
 // Stores the server address and pairing code in the Keychain, never in files or the repo.
 enum Keychain {
     private static let service = "local.sinotify"

@@ -1,5 +1,7 @@
 # Start here
 
+The full guide is in the README ([English](../README.md), [简体中文](../README.zh-CN.md)).
+
 How to get back to using SI Notify and adding features. Commands run in the Terminal.
 
 ## 1. Check the server
@@ -41,7 +43,8 @@ Later, to follow address changes without typing them: **Settings > Follow addres
 
 - App: `~/Documents/SI Notify`, Xcode project `SINotify.xcodeproj`.
 - Server: `~/Documents/si-notify-server`.
-- Every test: `python3 scripts/test.py` in the app folder (about 40 minutes on this Mac).
+- Every test: `python3 scripts/test.py` in the app folder (about an hour on this Mac).
+- New text in the app also needs Chinese: add it to `scripts/strings.py`.
 - Changes are committed only after you try them and say so.
 
 ## If you forgot your pairing code

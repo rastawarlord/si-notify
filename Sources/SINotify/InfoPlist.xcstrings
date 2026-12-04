@@ -1,0 +1,23 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SI Notify uses your local network only to reach your SI Notify server when it is on your home network."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅当服务器位于你的家庭网络中时，SI Notify 才会使用本地网络访问它。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

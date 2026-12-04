@@ -51,6 +51,28 @@ Manual cases are done by hand.
 | T4 | Restore into a full inbox | The rest stay in Trash and the app says so | Unit `testAFullInboxIsReported`; Server `test_restoring_into_a_full_inbox_loses_nothing` |
 | T5 | Restore or delete a very long list | Sent in parts | Unit `testAVeryLongListIsSentInParts` |
 
+## Pins, archive, mute and quiet hours
+
+| ID | Steps | Expected | Checked by |
+|----|-------|----------|------------|
+| P1 | Pin a message; Clear all; delete it on purpose | It stays at the top; Clear all leaves it; deleting asks | UI `testPinnedMessagesStayThroughClearAll`; Unit `OrganiseTests`; Server `PinTest` |
+| P2 | Archive several, Undo, archive again | They move and come back | UI `testArchiveThenSearchArchiveAndTrash`; Server `ArchiveTest` |
+| P3 | Search in Archive and Trash, then delete shown | Hidden messages are never touched | UI `testArchiveThenSearchArchiveAndTrash` |
+| P4 | Mute a sender; set quiet hours | Messages arrive marked silent; errors notify in quiet hours | UI `testMuteASenderAndSetQuietHours`; Server `SilenceTest` |
+| P5 | Low Power Mode on | Tunnel dots stop | Unit `OrganiseTests`; the drawing: manual |
+| P6 | Many checks over time | History file grows by a line and is rewritten rarely | Unit `OrganiseTests` |
+| P7 | Settings > Report a bug / Request a feature | GitHub form with only app and iOS versions | UI `testSettingsOffersFeedback`; Unit `OrganiseTests` |
+
+## Language and time
+
+| ID | Steps | Expected | Checked by |
+|----|-------|----------|------------|
+| L1 | Run the app in Simplified Chinese | Tabs, buttons and About in Chinese; sender's words unchanged | UI `testTheAppWorksInSimplifiedChinese`; Unit `LanguageTests` |
+| L2 | Add English text without Chinese | The test run fails | `scripts/strings.py --audit` |
+| L3 | Search Chinese text | Found inside a sentence | Unit `testSearchFindsChineseInsideASentence` |
+| L4 | Hooks and server on a Chinese computer; web page in a Chinese browser | Chinese sentences | Server `test_language.py`; the page in a real browser: manual |
+| L5 | Read the server log | Local time zone with offset; UTC only when asked | Server `test_logtime.py` |
+
 ## Settings and the rest
 
 | ID | Steps | Expected | Checked by |
@@ -71,3 +93,4 @@ Manual cases are done by hand.
 | X4 | Web app on the iPhone Home Screen: send with `notify.sh` | The push arrives |
 | X5 | Turn on Reduce motion with traffic flowing | The tunnel dots stay still |
 | X6 | Largest text size on Messages with a filter on | Buttons stack; nothing is cut off |
+| X7 | A Chinese speaker reads every screen | The wording is natural |

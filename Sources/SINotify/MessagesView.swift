@@ -1,13 +1,26 @@
 import SwiftUI
 
-// All messages, newest first.
+// The Messages tab.
+//
+// Order: pinned messages first under "Pinned", then the rest, newest first. Above the list are two
+// buttons for the whole list (Mark all read, Clear all) and the search and filter box.
+//
+// Gestures: swipe right for Mark read and Pin; swipe left for Delete and Archive; press and hold for
+// every action, including muting the sender. "Select" chooses any number of messages for the bar at
+// the bottom. While a filter is on, every action reaches only the messages on screen.
 struct MessagesView: View {
     let model: AppModel
     @State private var clearing: ClearRequest?  // Waiting for the user's answer.
     @State private var selection = Selection()
     @State private var filter = MessageFilter()
 
-    private var shown: [ServerMessage] { filter.apply(model.messages) }
+    // What the filter lets through, pinned ones moved to the front.
+    private var shown: [ServerMessage] {
+        let found = filter.apply(model.messages)
+        return found.filter(\.isPinned) + found.filter { !$0.isPinned }
+    }
+    private var pinnedShown: [ServerMessage] { shown.filter(\.isPinned) }
+    private var otherShown: [ServerMessage] { shown.filter { !$0.isPinned } }
     // Only what is on screen can be acted on, so nothing hidden by a filter is touched.
     private var chosen: [ServerMessage] { selection.chosen(from: shown) }
 
@@ -36,8 +49,9 @@ struct MessagesView: View {
                         Button { Task { clearing = await model.prepareClear(matching: filter) } } label: {
                             PairLabel(text: filter.isOn ? "Clear shown" : "Clear all", symbol: "xmark.bin")
                         }
-                        // An older server without a trash can only be trusted to clear everything.
-                        .disabled(shown.isEmpty || model.isPaused || (filter.isOn && !model.hasTrash))
+                        // Pinned messages stay, so with only pins there is nothing to clear. An older
+                        // server without a trash can only be trusted to clear everything.
+                        .disabled(otherShown.isEmpty || model.isPaused || (filter.isOn && !model.hasTrash))
                     }
                 }
             }
@@ -56,6 +70,9 @@ struct MessagesView: View {
                     }
                 }
             }
+            if !model.listNotice.isEmpty {
+                Text(model.listNotice).foregroundStyle(.orange)
+            }
             if !model.error.isEmpty {
                 Text(model.error).foregroundStyle(.red)
             } else if model.messages.isEmpty {
@@ -63,39 +80,38 @@ struct MessagesView: View {
             } else if shown.isEmpty {
                 Text("No messages match.").frame(maxWidth: .infinity).detailText()
             }
-            ForEach(shown) { message in
-                if selection.isOn {
-                    SelectableMessage(isSelected: selection.ids.contains(message.id), toggle: { selection.toggle(message.id) }) {
-                        MessageText(message: message)
-                    }
-                } else {
-                    MessageText(message: message)
-                        .swipeActions(edge: .trailing) {
-                            if model.hasTrash {
-                                Button("Delete") { model.delete(message) }.tint(.red)
-                            }
-                        }
-                        .swipeActions(edge: .leading) {
-                            if !message.acked {
-                                Button("Mark read") { model.acknowledge(ids: [message.id]) }.tint(.green)
-                            }
-                        }
+            if !pinnedShown.isEmpty {
+                Section("Pinned") {
+                    ForEach(pinnedShown) { row($0) }
                 }
+            }
+            Section {
+                ForEach(otherShown) { row($0) }
             }
         }
         .centeredTitleScreen("Messages")
         .scrollDismissesKeyboard(.immediately)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button(selection.isOn ? "Done" : "Select") {
+                Button(selection.isOn ? String(localized: "Done") : String(localized: "Select")) {
                     if selection.isOn { selection.stop() } else { selection.start() }
                 }
                 .disabled(!selection.isOn && model.messages.isEmpty)
             }
+            if let count = model.archiveCount {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        ShelfView(model: model, shelf: .archive)
+                    } label: {
+                        Label("Open Archive", systemImage: "archivebox")
+                    }
+                    .accessibilityValue("\(count)")
+                }
+            }
             if let count = model.trashCount {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
-                        TrashView(model: model)
+                        ShelfView(model: model, shelf: .trash)
                     } label: {
                         Label("Trash", systemImage: "trash")
                     }
@@ -106,21 +122,43 @@ struct MessagesView: View {
         .safeAreaInset(edge: .bottom) {
             if selection.isOn {
                 SelectionBar(count: chosen.count) {
-                    Button {
-                        model.acknowledge(ids: chosen.filter { !$0.acked }.map(\.id))
-                        selection.stop()
-                    } label: { PairLabel(text: "Mark read", symbol: "checkmark") }
-                    .disabled(chosen.allSatisfy(\.acked))
-                    // An older server without a trash can't delete chosen messages safely.
-                    if model.hasTrash {
-                        Button(role: .destructive) {
-                            if let question = model.deleteSelected(chosen) {
-                                clearing = question
-                            } else {
+                    ButtonPair {
+                        Button {
+                            model.acknowledge(ids: chosen.filter { !$0.acked }.map(\.id))
+                            selection.stop()
+                        } label: { PairLabel(text: "Mark read", symbol: "checkmark") }
+                        .disabled(chosen.allSatisfy(\.acked))
+                        if model.hasArchive {
+                            // When everything chosen is already pinned, the button takes the pins off.
+                            let unpin = !chosen.isEmpty && chosen.allSatisfy(\.isPinned)
+                            Button {
+                                let ids = chosen.map(\.id)
                                 selection.stop()
-                            }
-                        } label: { PairLabel(text: "Delete", symbol: "trash") }
-                        .disabled(chosen.isEmpty || model.isPaused)
+                                Task { await model.setPinned(ids, !unpin) }
+                            } label: { PairLabel(text: unpin ? "Unpin" : "Pin", symbol: unpin ? "pin.slash" : "pin") }
+                            .disabled(chosen.isEmpty || model.isPaused)
+                        }
+                    }
+                    ButtonPair {
+                        if model.hasArchive {
+                            Button {
+                                let ids = chosen.map(\.id)
+                                selection.stop()
+                                Task { await model.archive(ids: ids) }
+                            } label: { PairLabel(text: "Archive", symbol: "archivebox") }
+                            .disabled(chosen.isEmpty || model.isPaused)
+                        }
+                        // An older server without a trash can't delete chosen messages safely.
+                        if model.hasTrash {
+                            Button(role: .destructive) {
+                                if let question = model.deleteSelected(chosen) {
+                                    clearing = question
+                                } else {
+                                    selection.stop()
+                                }
+                            } label: { PairLabel(text: "Delete", symbol: "trash") }
+                            .disabled(chosen.isEmpty || model.isPaused)
+                        }
                     }
                 }
             } else if let offer = model.undo {
@@ -134,7 +172,7 @@ struct MessagesView: View {
                 .padding(.horizontal)
                 .padding(.bottom, 8)
                 .task(id: offer.id) {
-                    // It stays in Trash after the offer goes.
+                    // The messages stay where they went after the offer goes.
                     try? await Task.sleep(for: .seconds(20))
                     if !Task.isCancelled { model.dismissUndo(offer.id) }
                 }
@@ -153,121 +191,67 @@ struct MessagesView: View {
             Text(request.message)
         }
         .refreshable { await model.refresh() }
-    }
-}
-
-// Deleted messages: take them back, or delete them for good.
-struct TrashView: View {
-    let model: AppModel
-    @State private var deleting: [String]?  // Waiting for the user's answer.
-    @State private var selection = Selection()
-
-    private var chosen: [ServerMessage] { selection.chosen(from: model.trash) }
-
-    var body: some View {
-        List {
-            Section {
-                ScreenTitle("Trash")
-                Text("Kept \(ServerMessage.keepDays) days, then deleted forever.")
-                    .font(.footnote)
-                    .frame(maxWidth: .infinity)
-                    .multilineTextAlignment(.center)
-                    .listRowBackground(Color.clear)
-                    .detailText()
-                if selection.isOn {
-                    ButtonPair {
-                        Button { selection.choose(model.trash) } label: { PairLabel(text: "Select all", symbol: "checkmark.circle") }
-                            .disabled(chosen.count == model.trash.count)
-                        Button { selection.start() } label: { PairLabel(text: "Select none", symbol: "circle") }
-                            .disabled(chosen.isEmpty)
-                    }
-                } else {
-                    ButtonPair {
-                        Button { Task { await model.restore(ids: model.trash.map(\.id)) } } label: {
-                            PairLabel(text: "Restore all", symbol: "arrow.uturn.backward")
-                        }
-                        .disabled(model.trash.isEmpty)
-                        Button(role: .destructive) { deleting = model.trash.map(\.id) } label: {
-                            PairLabel(text: "Empty Trash", symbol: "trash.slash")
-                        }
-                        .disabled(model.trash.isEmpty)
-                    }
-                }
-            }
-            if !model.trashNotice.isEmpty {
-                Text(model.trashNotice).foregroundStyle(.orange)
-            }
-            if !model.error.isEmpty {
-                Text(model.error).foregroundStyle(.red)
-            } else if model.trash.isEmpty {
-                Text("Trash is empty.").frame(maxWidth: .infinity).detailText()
-            }
-            ForEach(model.trash) { message in
-                if selection.isOn {
-                    SelectableMessage(isSelected: selection.ids.contains(message.id), toggle: { selection.toggle(message.id) }) {
-                        trashed(message)
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 10) {
-                        trashed(message)
-                        HStack {
-                            Button("Restore") { Task { await model.restore(ids: [message.id]) } }
-                            Spacer()
-                            Button("Delete forever", role: .destructive) { deleting = [message.id] }
-                        }
-                        // Without a style of their own, a tap on the row would press both.
-                        .buttonStyle(.bordered)
-                    }
-                }
-            }
-        }
-        .centeredTitleScreen("Trash")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(selection.isOn ? "Done" : "Select") {
-                    if selection.isOn { selection.stop() } else { selection.start() }
-                }
-                .disabled(!selection.isOn && model.trash.isEmpty)
-            }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if selection.isOn {
-                SelectionBar(count: chosen.count) {
-                    Button {
-                        let ids = chosen.map(\.id)
-                        selection.stop()
-                        Task { await model.restore(ids: ids) }
-                    } label: { PairLabel(text: "Restore", symbol: "arrow.uturn.backward") }
-                    .disabled(chosen.isEmpty)
-                    Button(role: .destructive) { deleting = chosen.map(\.id) } label: {
-                        PairLabel(text: "Delete forever", symbol: "trash.slash")
-                    }
-                    .disabled(chosen.isEmpty)
-                }
-            }
-        }
-        .alert("Delete forever?", isPresented: Binding(
-            get: { deleting != nil },
-            set: { if !$0 { deleting = nil } }
-        ), presenting: deleting) { ids in
-            Button("Delete forever", role: .destructive) {
-                selection.stop()
-                Task { await model.deleteForever(ids: ids) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { ids in
-            Text(ids.count == 1
-                 ? "You can never get this message back."
-                 : "You can never get these \(ids.count) messages back.")
-        }
-        .task { await model.loadTrash() }
-        .refreshable { await model.loadTrash() }
+        .onDisappear { model.clearNotices() }
     }
 
-    private func trashed(_ message: ServerMessage) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+    // One line of the list: a tick box while selecting, otherwise the message with its gestures.
+    @ViewBuilder
+    private func row(_ message: ServerMessage) -> some View {
+        if selection.isOn {
+            SelectableMessage(isSelected: selection.ids.contains(message.id), toggle: { selection.toggle(message.id) }) {
+                MessageText(message: message)
+            }
+        } else {
             MessageText(message: message)
-            Text(message.trashTimeLeft()).font(.caption).foregroundStyle(.orange)
+                // The first button of each side is also what a long swipe does.
+                .swipeActions(edge: .trailing) {
+                    if model.hasTrash {
+                        Button("Delete") { askOrDelete(message) }.tint(.red)
+                    }
+                    if model.hasArchive {
+                        Button("Archive") { Task { await model.archive(ids: [message.id]) } }.tint(.indigo)
+                    }
+                }
+                .swipeActions(edge: .leading) {
+                    if !message.acked {
+                        Button("Mark read") { model.acknowledge(ids: [message.id]) }.tint(.green)
+                    }
+                    if model.hasArchive {
+                        Button(message.isPinned ? String(localized: "Unpin") : String(localized: "Pin")) {
+                            Task { await model.setPinned([message.id], !message.isPinned) }
+                        }
+                        .tint(.orange)
+                    }
+                }
+                .contextMenu { menu(for: message) }
         }
+    }
+
+    // Press and hold: every action in words, for those who don't swipe.
+    @ViewBuilder
+    private func menu(for message: ServerMessage) -> some View {
+        if !message.acked {
+            Button { model.acknowledge(ids: [message.id]) } label: { Label("Mark as read", systemImage: "checkmark") }
+        }
+        if model.hasArchive {
+            Button { Task { await model.setPinned([message.id], !message.isPinned) } } label: {
+                Label(message.isPinned ? String(localized: "Unpin message") : String(localized: "Pin message"), systemImage: message.isPinned ? "pin.slash" : "pin")
+            }
+            Button { Task { await model.archive(ids: [message.id]) } } label: { Label("Archive message", systemImage: "archivebox") }
+        }
+        if model.muting != nil, let sender = message.source, !sender.isEmpty {
+            let muted = model.isMuted(sender)
+            Button { Task { await model.setMuted(sender, !muted) } } label: {
+                Label(muted ? String(localized: "Unmute \(sender)") : String(localized: "Mute \(sender)"), systemImage: muted ? "bell" : "bell.slash")
+            }
+        }
+        if model.hasTrash {
+            Button(role: .destructive) { askOrDelete(message) } label: { Label("Delete message", systemImage: "trash") }
+        }
+    }
+
+    // Deletes at once, or shows the question for a pinned message.
+    private func askOrDelete(_ message: ServerMessage) {
+        if let question = model.delete(message) { clearing = question }
     }
 }

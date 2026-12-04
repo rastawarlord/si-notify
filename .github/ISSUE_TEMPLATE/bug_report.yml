@@ -1,0 +1,45 @@
+# The "Report a bug" form. The app opens it with app-version and system already filled in
+# (Sources/SINotify/Feedback.swift), so keep those two ids as they are.
+name: Report a bug / 报告问题
+description: Something in SI Notify doesn't work as it should. 某项功能不正常。
+title: "[Bug] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste your pairing code, notify token or server address here.** You may write in English or Chinese.
+
+        **请不要在这里粘贴配对码、通知令牌或服务器地址。** 可以用中文或英文填写。
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / 范围
+      options: ["iPhone app / iPhone 应用", "Server / 服务器", "Web app / 网页应用", "Sender script / 发送脚本", "Not sure / 不确定"]
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened? / 发生了什么？
+      description: What did you see, and what did you expect instead? 你看到了什么？原本期望什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen / 复现步骤
+      placeholder: |
+        1. Open Messages
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: App version / 应用版本
+  - type: input
+    id: system
+    attributes:
+      label: System / 系统
+      placeholder: iOS 26.5, macOS 26, Windows 11 ...

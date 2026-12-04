@@ -1,0 +1,26 @@
+# Runs when someone files or edits a bug report or feature request: adds labels, thanks the sender and
+# warns about private information. See .github/scripts/triage.py.
+name: Triage requests
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/scripts/triage.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # The issue's text is passed as data only. Never write it into the script above with ${{ }}.
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_ACTION: ${{ github.event.action }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}

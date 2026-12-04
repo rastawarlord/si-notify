@@ -1,10 +1,14 @@
 import SwiftUI
 
+// The bubbles on Home: one for each tool that reports in with a name. The server records the name, the
+// last status and when it was heard from; the app decides when that is old enough to call it offline.
+// Names come from the sender, in any language, and are shown as sent.
+
 // How long a sender can be quiet before its bubble shows as offline.
 enum OfflineAfter {
     static let key = "offlineAfterMinutes"
     static let standard = 30
-    static let choices = [(15, "15 min"), (30, "30 min"), (60, "1 hour"), (240, "4 hours")]
+    static var choices: [(Int, String)] { [(15, String(localized: "15 min")), (30, String(localized: "30 min")), (60, String(localized: "1 hour")), (240, String(localized: "4 hours"))] }
 }
 
 // Round icon with the sender's initials, a status dot and the status in words.
@@ -48,7 +52,7 @@ struct ConnectionBubble: View {
                     StatusDot(style: state, showSymbol: statusSymbols)
                 }
             Text(connection.name).font(.caption).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).multilineTextAlignment(.center)
-            Text(isOffline ? "Offline" : state.label).font(.caption2).detailText()
+            Text(isOffline ? String(localized: "Offline") : state.label).font(.caption2).detailText()
             if connection.secure == false {
                 Label("Not secure", systemImage: "lock.open.fill")
                     .font(.caption2)
