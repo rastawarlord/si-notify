@@ -314,6 +314,36 @@
         }
       }
     },
+    "Acknowledge" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认"
+          }
+        }
+      }
+    },
+    "Acknowledge all" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部确认"
+          }
+        }
+      }
+    },
+    "Acknowledge shown" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认所示"
+          }
+        }
+      }
+    },
     "Address" : {
       "localizations" : {
         "zh-Hans" : {
@@ -744,6 +774,36 @@
         }
       }
     },
+    "Copied %lld messages" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拷贝 %lld 条消息"
+          }
+        }
+      }
+    },
+    "Copied 1 message" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拷贝 1 条消息"
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝"
+          }
+        }
+      }
+    },
     "Dark" : {
       "localizations" : {
         "zh-Hans" : {
@@ -770,6 +830,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除"
+          }
+        }
+      }
+    },
+    "Delete %lld messages forever? This cannot be undone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永久删除 %lld 条消息？此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "Delete 1 message forever? This cannot be undone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永久删除 1 条消息？此操作无法撤销。"
           }
         }
       }
@@ -1184,46 +1264,6 @@
         }
       }
     },
-    "Mark all read" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部已读"
-          }
-        }
-      }
-    },
-    "Mark as read" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标记为已读"
-          }
-        }
-      }
-    },
-    "Mark read" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标为已读"
-          }
-        }
-      }
-    },
-    "Mark shown read" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所示标为已读"
-          }
-        }
-      }
-    },
     "Match iPhone" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1264,32 +1304,12 @@
         }
       }
     },
-    "Move all back" : {
+    "More actions" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全部移回"
-          }
-        }
-      }
-    },
-    "Move shown back" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移回所示"
-          }
-        }
-      }
-    },
-    "Move to Messages" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移回消息"
+            "value" : "更多操作"
           }
         }
       }
@@ -1480,16 +1500,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开"
-          }
-        }
-      }
-    },
-    "Open Archive" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开归档"
           }
         }
       }
@@ -1907,16 +1917,6 @@
         }
       }
     },
-    "Select none" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全不选"
-          }
-        }
-      }
-    },
     "Send test alert" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2013,6 +2013,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置"
+          }
+        }
+      }
+    },
+    "Share" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
           }
         }
       }
@@ -2713,26 +2733,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "黄色"
-          }
-        }
-      }
-    },
-    "You can never get these %lld messages back." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这 %lld 条消息将无法找回。"
-          }
-        }
-      }
-    },
-    "You can never get this message back." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这条消息将无法找回。"
           }
         }
       }

@@ -134,24 +134,30 @@ while it is open. Pull any list down to ask right away.
 
 Pinned messages are listed first, then the rest, newest first. An orange dot means unread.
 
+**Messages, Archive, Trash:** the switch under the title changes between the three. Changing it drops
+any selection and search.
+
 **One message**
 
 | Do this | Result |
 |---|---|
-| Swipe right | **Mark read** or **Pin** (a long swipe marks it read) |
+| Swipe right | **Acknowledge** (mark as read) or **Pin** (a long swipe acknowledges it) |
 | Swipe left | **Delete** or **Archive** (a long swipe deletes) |
-| Press and hold | Every action in words, including **Mute** for its sender |
+| The **…** button | Every action in words, including **Share**, **Copy** and **Mute** for its sender |
+| Press and hold | Starts selecting, with that message selected (VoiceOver: the **Select** action) |
 | Tap a link | It opens straight away, whatever kind it is. Links are not checked |
 
-**Many messages:** tap **Select**, tap any messages (they need not be next to each other), then
-**Mark read**, **Pin** / **Unpin**, **Archive** or **Delete**. **Select all** and **Select none** are at
-the top. **Done** leaves selecting.
+**Many messages:** press and hold one, or tap **Select**; tap any messages (they need not be next to each
+other), then **Acknowledge**, **Archive**, **Pin** / **Unpin**, **Share**, **Copy** or **Delete**. The top
+bar shows how many are selected, with **Select all** and **Cancel**. Unticking the last one also ends
+selecting. **Share** and **Copy** hand on each message's title, text and time, with a blank line between
+messages.
 
-**The whole list:** **Mark all read**, and **Clear all**, which asks first and warns if anything is unread.
+**The whole list:** **Acknowledge all**, and **Clear all**, which asks first and warns if anything is unread.
 
 **Search and filter:** type words in **Search messages**. Titles, text and sender names are searched;
 capitals and accents don't matter, and every word must be found. The filter button shows **Unread only**
-or one **Sender**. While a search or filter is on, **Select all**, **Mark shown read** and **Clear shown**
+or one **Sender**. While a search or filter is on, **Select all**, **Acknowledge shown** and **Clear shown**
 touch only what you can see.
 
 **Undo:** after deleting or archiving, **Undo** is offered at the bottom for 20 seconds.
@@ -161,14 +167,14 @@ touch only what you can see.
 A pinned message stays at the top. **Clear all** leaves it, deleting it asks first, and new messages never
 push it out. Up to 50 pins.
 
-### Archive (the box button)
+### Archive
 
 Put finished messages away without losing them. They are kept until you delete them (up to 5,000; a full
-archive refuses more rather than dropping any). In the Archive you can search and filter, **Move to
-Messages**, or **Delete**, which moves them to Trash. The two buttons at the top act on everything, or,
+archive refuses more rather than dropping any). In the Archive you can search and filter, **Restore**
+them to Messages, or **Delete**, which moves them to Trash. The two buttons at the top act on everything, or,
 while searching, only on what is shown.
 
-### Trash (the bin button)
+### Trash
 
 Deleted and cleared messages wait here for **30 days**; each shows the time left. **Restore** brings one
 back. **Delete forever** and **Empty Trash** warn first: there is no way back. Search and filter work here
@@ -191,7 +197,7 @@ These act on notifications the server sends, which today means the Home Screen w
 |---|---|
 | **Display & Accessibility** | Text size, font, bold, dark (default) / light / system, accent color, high contrast, status symbols, color-blind colors, reduce motion, **Reset to defaults** |
 | **Show offline after** | 15 minutes, 30 minutes, 1 hour or 4 hours |
-| **Send test alert** | A local notification with a **Mark read** button. iOS asks for permission the first time |
+| **Send test alert** | A local notification with an **Acknowledge** button. iOS asks for permission the first time |
 | **Mute & quiet hours** | See above |
 | **Feedback** | **Report a bug** or **Request a feature** on GitHub |
 | **About** | What the app is, how to connect, the risks, permissions, your information |
@@ -318,7 +324,7 @@ Apple's paid developer program.
 
 - No native push yet (needs the paid Apple Developer Program), no silent clearing across devices, no Watch app.
 - The Chinese wording has not been reviewed by a native speaker.
-- Not tested: a physical iPhone, the test alert's **Mark read** button, start-up after a computer restart.
+- Not tested: a physical iPhone, the test alert's **Acknowledge** button, start-up after a computer restart.
 - Before App Store review, `Info.plist` allows `http` (`NSAllowsArbitraryLoads`), which Apple asks you to
   justify.
 

@@ -21,13 +21,15 @@ struct ScreenTitle: View {
 
 extension View {
     // For screens that start with ScreenTitle. The bar keeps its name for the back button and VoiceOver,
-    // but shows only buttons.
-    func centeredTitleScreen(_ name: LocalizedStringResource) -> some View {
+    // but shows only buttons. A screen that puts something else in the middle of the bar says so.
+    func centeredTitleScreen(_ name: LocalizedStringResource, middleTaken: Bool = false) -> some View {
         navigationTitle(Text(name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+                if !middleTaken {
+                    ToolbarItem(placement: .principal) {
+                        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+                    }
                 }
             }
             // Fills the bar and the status bar, so scrolled content doesn't run under the clock.
@@ -98,16 +100,49 @@ struct SelectableMessage<Content: View>: View {
 // What to do with the chosen messages, at the bottom of the screen. The content is one or more
 // ButtonPair rows.
 struct SelectionBar<Content: View>: View {
-    let count: Int
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text("\(count) selected").font(.footnote).accessibilityIdentifier("selected")
-            content
+        VStack(spacing: 8) { content }
+            .padding()
+            .background(.regularMaterial)
+            // Its buttons share some names with the switch at the top; this tells them apart.
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("selectionBar")
+    }
+}
+
+// The bar at the top while choosing: Cancel, how many are chosen, and Select all.
+struct SelectionToolbar: ToolbarContent {
+    @Binding var selection: Selection
+    let shown: [ServerMessage]
+    var canStart: Bool
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button(selection.isOn ? String(localized: "Cancel") : String(localized: "Select")) {
+                if selection.isOn { selection.stop() } else { selection.start() }
+            }
+            .disabled(!selection.isOn && !canStart)
         }
-        .padding()
-        .background(.regularMaterial)
+        if selection.isOn {
+            ToolbarItem(placement: .principal) {
+                Text("\(selection.chosen(from: shown).count) selected").font(.headline).accessibilityIdentifier("selected")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Select all") { selection.choose(shown) }
+                    .disabled(selection.chosen(from: shown).count == shown.count)
+            }
+        }
+    }
+}
+
+extension View {
+    // Holding a message starts choosing, with that message chosen. VoiceOver offers the same as "Select".
+    func holdToSelect(_ action: @escaping () -> Void) -> some View {
+        contentShape(Rectangle())
+            .onLongPressGesture(minimumDuration: 0.5, perform: action)
+            .accessibilityAction(named: Text("Select"), action)
     }
 }
 
@@ -116,13 +151,26 @@ struct Selection {
     private(set) var isOn = false
     private(set) var ids: Set<String> = []
 
-    mutating func start() { isOn = true; ids = [] }
+    mutating func start(with id: String? = nil) { isOn = true; ids = id.map { [$0] } ?? [] }
     mutating func stop() { isOn = false; ids = [] }
-    mutating func toggle(_ id: String) { if ids.remove(id) == nil { ids.insert(id) } }
+    // Unticking the last one ends choosing.
+    mutating func toggle(_ id: String) {
+        if ids.remove(id) == nil { ids.insert(id) } else if ids.isEmpty { stop() }
+    }
     mutating func choose(_ all: [ServerMessage]) { ids = Set(all.map(\.id)) }
 
     // The chosen ones that are still in the list, in the list's order.
     func chosen(from list: [ServerMessage]) -> [ServerMessage] { list.filter { ids.contains($0.id) } }
+}
+
+// The text Share and Copy hand on: title, body and time, with a blank line between messages.
+func sharedText(_ messages: [ServerMessage]) -> String {
+    messages.map { [$0.title, $0.body, $0.fullDate].filter { !$0.isEmpty }.joined(separator: "\n") }
+        .joined(separator: "\n\n")
+}
+
+func copiedNotice(_ count: Int) -> String {
+    count == 1 ? String(localized: "Copied 1 message") : String(localized: "Copied \(count) messages")
 }
 
 // What a message says, in the inbox and in the trash.
@@ -155,5 +203,52 @@ struct MessageText: View {
             }
         }
         .padding(.vertical, 4)
+    }
+}
+
+// The three places under the Messages tab.
+enum Place: CaseIterable { case messages, archive, trash }
+
+// Shows one place at a time. Changing place builds the screen anew, so a selection or a filter never
+// carries over to messages that were not on screen when it was made.
+struct MessagesTab: View {
+    let model: AppModel
+    @State private var place = Place.messages
+
+    var body: some View {
+        switch shownPlace {
+        case .messages: MessagesView(model: model, place: $place)
+        case .archive: ShelfView(model: model, shelf: .archive, place: $place)
+        case .trash: ShelfView(model: model, shelf: .trash, place: $place)
+        }
+    }
+
+    // An older server may have no archive or no trash.
+    private var shownPlace: Place {
+        switch place {
+        case .archive where !model.hasArchive, .trash where !model.hasTrash: .messages
+        default: place
+        }
+    }
+}
+
+// The Messages, Archive and Trash switch, as a row under the title.
+struct PlaceSwitch: View {
+    let model: AppModel
+    @Binding var place: Place
+
+    var body: some View {
+        if model.hasArchive || model.hasTrash {
+            Picker("Show", selection: $place) {
+                Text("Messages").tag(Place.messages)
+                if model.hasArchive { Text("Archive").tag(Place.archive) }
+                if model.hasTrash { Text("Trash").tag(Place.trash) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("places")
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+        }
     }
 }

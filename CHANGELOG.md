@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- Messages: a **Messages / Archive / Trash** switch replaces the two toolbar buttons. Press and hold a message to start selecting; the **…** button holds the actions that press-and-hold used to show. New **Share** and **Copy**. The top bar shows the count with **Select all** and **Cancel**. "Mark read" is now **Acknowledge**, and Archive's "Move to Messages" is now **Restore**, to match the web page. Delete forever says how many and that it cannot be undone. Message text is no longer selectable by itself; use **Copy**.
 - Documents: a plan for two-way messages (not built) and a list of useful skills; the last GitHub checkout step moved to v7.
 - Tests: the address screen test scrolls to the row it checks; the test simulator no longer runs photo analysis; `SI_TEST_DEVICE` runs a second test run on its own simulator and folder.
 - Security: no redirect is followed (it could carry the pairing code elsewhere); the saved code stays on this device; `SECURITY.md` added; new pairing codes need 8 characters.

@@ -12,9 +12,9 @@ enum Shelf {
     }
 
     // Bringing messages back to the inbox.
-    var back: LocalizedStringResource { self == .trash ? "Restore" : "Move to Messages" }
-    var backAll: LocalizedStringResource { self == .trash ? "Restore all" : "Move all back" }
-    var backShown: LocalizedStringResource { self == .trash ? "Restore shown" : "Move shown back" }
+    var back: LocalizedStringResource { "Restore" }
+    var backAll: LocalizedStringResource { "Restore all" }
+    var backShown: LocalizedStringResource { "Restore shown" }
 
     // Removing them. From the trash there is no way back; from the archive they go to the trash.
     var remove: LocalizedStringResource { self == .trash ? "Delete forever" : "Delete" }
@@ -26,7 +26,8 @@ enum Shelf {
     func warning(_ count: Int) -> String {
         switch self {
         case .trash:
-            return count == 1 ? String(localized: "You can never get this message back.") : String(localized: "You can never get these \(count) messages back.")
+            return count == 1 ? String(localized: "Delete 1 message forever? This cannot be undone.")
+                : String(localized: "Delete \(count) messages forever? This cannot be undone.")
         case .archive:
             return count == 1 ? String(localized: "This message moves to Trash for \(ServerMessage.keepDays) days.")
                 : String(localized: "These \(count) messages move to Trash for \(ServerMessage.keepDays) days.")
@@ -40,6 +41,7 @@ enum Shelf {
 struct ShelfView: View {
     let model: AppModel
     let shelf: Shelf
+    @Binding var place: Place
     @State private var deleting: [String]?  // Waiting for the user's answer.
     @State private var selection = Selection()
     @State private var filter = MessageFilter()
@@ -53,20 +55,14 @@ struct ShelfView: View {
         List {
             Section {
                 ScreenTitle(shelf.title)
+                PlaceSwitch(model: model, place: $place)
                 Text(shelf.explanation)
                     .font(.footnote)
                     .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)
                     .listRowBackground(Color.clear)
                     .detailText()
-                if selection.isOn {
-                    ButtonPair {
-                        Button { selection.choose(shown) } label: { PairLabel(text: "Select all", symbol: "checkmark.circle") }
-                            .disabled(chosen.count == shown.count)
-                        Button { selection.start() } label: { PairLabel(text: "Select none", symbol: "circle") }
-                            .disabled(chosen.isEmpty)
-                    }
-                } else {
+                if !selection.isOn {
                     ButtonPair {
                         Button { bringBack(shown.map(\.id)) } label: {
                             PairLabel(text: filter.isOn ? shelf.backShown : shelf.backAll, symbol: "arrow.uturn.backward")
@@ -112,6 +108,7 @@ struct ShelfView: View {
                 } else {
                     VStack(alignment: .leading, spacing: 10) {
                         text(message)
+                            .holdToSelect { selection.start(with: message.id) }
                         HStack {
                             Button(String(localized: shelf.back)) { bringBack([message.id]) }
                             Spacer()
@@ -123,19 +120,12 @@ struct ShelfView: View {
                 }
             }
         }
-        .centeredTitleScreen(shelf.title)
+        .centeredTitleScreen(shelf.title, middleTaken: selection.isOn)
         .scrollDismissesKeyboard(.immediately)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(selection.isOn ? String(localized: "Done") : String(localized: "Select")) {
-                    if selection.isOn { selection.stop() } else { selection.start() }
-                }
-                .disabled(!selection.isOn && all.isEmpty)
-            }
-        }
+        .toolbar { SelectionToolbar(selection: $selection, shown: shown, canStart: !shown.isEmpty) }
         .safeAreaInset(edge: .bottom) {
             if selection.isOn {
-                SelectionBar(count: chosen.count) {
+                SelectionBar {
                     ButtonPair {
                         Button {
                             let ids = chosen.map(\.id)

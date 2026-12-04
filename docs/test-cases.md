@@ -30,16 +30,19 @@ Manual cases are done by hand.
 
 | ID | Steps | Expected | Checked by |
 |----|-------|----------|------------|
-| M1 | Mark all read; swipe one right | Unread dots go | UI `testBubblesUnreadBoxAndAcknowledge`, `testSwipeAcknowledgesOneMessage` |
+| M1 | Acknowledge all; swipe one right | Unread dots go | UI `testBubblesUnreadBoxAndAcknowledge`, `testSwipeAcknowledgesOneMessage` |
 | M2 | Clear all with unread, then with all read | Warning first, then the ordinary question; Cancel keeps all | UI `testClearAllAsksFirstAndEmptiesTheList` |
 | M3 | Swipe left, then Undo | Message goes to Trash and comes back | UI `testDeleteUndoRestoreAndDeleteForever` |
 | M4 | Select messages that are not next to each other; Delete | Only those go; unread ones are asked about | UI `testSelectingSeveralMessages`; Unit `testSelectionTakesAnyMessagesInAnyOrder` |
 | M5 | Type words in Search messages | Title, text and sender searched; capitals and accents ignored; every word needed | UI `testSearchAndFilterMessages`; Unit `testSearchLooksAtTitleTextAndSender`, `testSearchIgnoresCapitalsAndAccentsAndNeedsEveryWord` |
 | M6 | Filter: Unread only, a sender, both | Filters combine with the search; Showing x of y | UI `testSearchAndFilterMessages`; Unit `testFiltersCombine`, `testSenderMenuListsEachOnceAndKeepsTheChosenOne` |
 | M7 | Search for something absent | No messages match; Clear filters brings all back | UI `testSearchAndFilterMessages` |
-| M8 | With a filter on: Select all, Mark shown read, Clear shown | Hidden messages are never touched | UI `testSearchAndFilterMessages`; Unit `testSelectionNeverReachesHiddenMessages`, `testClearingWhileFilteredTouchesOnlyWhatIsShown`, `testClearingUnreadShownMessagesWarns` |
+| M8 | With a filter on: Select all, Acknowledge shown, Clear shown | Hidden messages are never touched | UI `testSearchAndFilterMessages`; Unit `testSelectionNeverReachesHiddenMessages`, `testClearingWhileFilteredTouchesOnlyWhatIsShown`, `testClearingUnreadShownMessagesWarns` |
 | M9 | Filter on, server without a Trash | Clear shown is off | Unit `testNothingToClearWhenNothingMatchesOrThereIsNoTrash` |
 | M10 | Tap a link in a message | Opens straight away | UI `testLinkInAMessageOpensStraightAway`; Unit `testEveryProtocolIsALink`, `testBareWebAndEmailAddresses` |
+| M11 | Press and hold a message; untick it | Selecting starts with it; unticking the last ends selecting | UI `testHoldToSelectThenCopySwitchAndShare`; Unit `testHoldingAMessageStartsChoosingWithIt`, `testUntickingTheLastMessageStopsChoosing` |
+| M12 | Copy or Share selected messages | Title, text and time, blank line between; "Copied N messages"; share sheet opens | UI `testHoldToSelectThenCopySwitchAndShare`; Unit `testSharedTextIsTitleBodyAndTimeWithABlankLineBetweenMessages`, `testTheTimeInSharedTextNeverSaysToday`, `testCopyingSaysHowManyWereCopied` |
+| M13 | Switch to Trash while selecting, and back | The selection is gone | UI `testHoldToSelectThenCopySwitchAndShare` |
 
 ## Trash
 
@@ -89,7 +92,7 @@ Manual cases are done by hand.
 |----|-------|----------|
 | X1 | Restart the Mac and sign in | The server starts by itself; `npm run service:status` shows it; the tunnel address is new |
 | X2 | On a physical iPhone: connect, receive, scroll, search | Works the same as in the simulator |
-| X3 | Long-press the test alert and tap Mark read | The message is marked read |
+| X3 | Long-press the test alert and tap Acknowledge | The message is marked read |
 | X4 | Web app on the iPhone Home Screen: send with `notify.sh` | The push arrives |
 | X5 | Turn on Reduce motion with traffic flowing | The tunnel dots stay still |
 | X6 | Largest text size on Messages with a filter on | Buttons stack; nothing is cut off |

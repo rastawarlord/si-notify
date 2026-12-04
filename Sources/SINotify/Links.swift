@@ -38,6 +38,5 @@ struct MessageBody: View {
     var body: some View {
         Text(linkedText(content))
             .font(.body)
-            .textSelection(.enabled)
     }
 }

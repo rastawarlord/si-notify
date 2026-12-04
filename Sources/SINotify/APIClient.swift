@@ -50,6 +50,15 @@ struct ServerMessage: Codable, Identifiable, Hashable {
         formatter.doesRelativeDateFormatting = true
         return formatter.string(from: date)
     }
+
+    // The same time for text that leaves the app: never "Today", which is wrong on another day.
+    var fullDate: String {
+        guard let date = parseISODate(createdAt) else { return createdAt }
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
 }
 
 struct MessagesResponse: Codable {

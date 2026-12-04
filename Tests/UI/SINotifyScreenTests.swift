@@ -76,6 +76,8 @@ final class SINotifyScreenTests: XCTestCase {
         }
         app.tabBars.buttons["消息"].tap()
         XCTAssertTrue(app.buttons["全部清除"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["全部确认"].exists)
+        for place in ["消息", "归档", "废纸篓"] { XCTAssertTrue(app.segmentedControls.buttons[place].exists, place) }
         XCTAssertTrue(containing(title).waitForExistence(timeout: 10), "what the sender wrote is shown as sent")
         // Return puts the keyboard away; while it is up it covers the tabs.
         type("检查\n", into: app.textFields["搜索消息"])
@@ -97,7 +99,7 @@ final class SINotifyScreenTests: XCTestCase {
         unread.tap()
         XCTAssertTrue(app.navigationBars["Messages"].waitForExistence(timeout: 5), "the unread box opens Messages")
         XCTAssertTrue(app.staticTexts["Bubble check"].waitForExistence(timeout: 5))
-        let all = app.buttons["Mark all read"]
+        let all = app.buttons["Acknowledge all"]
         XCTAssertTrue(all.isEnabled)
         all.tap()
         wait(for: all, toSatisfy: "enabled == false")
@@ -106,14 +108,14 @@ final class SINotifyScreenTests: XCTestCase {
     func testSwipeAcknowledgesOneMessage() throws {
         connect()
         openTab("Messages")
-        let all = app.buttons["Mark all read"]
+        let all = app.buttons["Acknowledge all"]
         if all.waitForExistence(timeout: 5), all.isEnabled { all.tap(); wait(for: all, toSatisfy: "enabled == false") }
         try post("/api/notify", ["title": "Swipe me"])
         pullToRefresh()
         let title = app.staticTexts["Swipe me"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         title.swipeRight()
-        let acknowledge = app.buttons["Mark read"]
+        let acknowledge = app.buttons["Acknowledge"]
         if acknowledge.waitForExistence(timeout: 3) { acknowledge.tap() }
         wait(for: all, toSatisfy: "enabled == false")
     }
@@ -125,7 +127,7 @@ final class SINotifyScreenTests: XCTestCase {
         let title = app.staticTexts["Clear me"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         let clear = app.buttons["Clear all"].firstMatch
-        XCTAssertTrue(app.buttons["Mark all read"].exists, "both buttons are at the top")
+        XCTAssertTrue(app.buttons["Acknowledge all"].exists, "both buttons are at the top")
         // Unread: a warning.
         clear.tap()
         let warning = app.alerts["Warning: unread messages"]
@@ -134,8 +136,8 @@ final class SINotifyScreenTests: XCTestCase {
         warning.buttons["Cancel"].tap()
         XCTAssertTrue(title.exists)
         // All read: the ordinary question.
-        app.buttons["Mark all read"].firstMatch.tap()
-        wait(for: app.buttons["Mark all read"].firstMatch, toSatisfy: "enabled == false")
+        app.buttons["Acknowledge all"].firstMatch.tap()
+        wait(for: app.buttons["Acknowledge all"].firstMatch, toSatisfy: "enabled == false")
         clear.tap()
         let alert = app.alerts["Clear all messages?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 10))
@@ -164,7 +166,7 @@ final class SINotifyScreenTests: XCTestCase {
         app.buttons["Clear all"].firstMatch.tap()
         app.alerts["Warning: unread messages"].buttons["Clear all, including unread"].tap()
         XCTAssertTrue(app.staticTexts["No messages."].waitForExistence(timeout: 10))
-        app.buttons["Trash"].firstMatch.tap()
+        showPlace("Trash")
         XCTAssertTrue(app.navigationBars["Trash"].waitForExistence(timeout: 5))
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         XCTAssertTrue(containing("days left").exists)
@@ -172,7 +174,7 @@ final class SINotifyScreenTests: XCTestCase {
         let restoreAll = app.buttons["Restore all"]
         restoreAll.tap()
         XCTAssertTrue(app.staticTexts["Trash is empty."].waitForExistence(timeout: 10))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        showPlace("Messages")
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         attach("Messages")
 
@@ -181,14 +183,14 @@ final class SINotifyScreenTests: XCTestCase {
         if delete.waitForExistence(timeout: 3) { delete.tap() }
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
         attach("Undo")
-        app.buttons["Trash"].firstMatch.tap()
+        showPlace("Trash")
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         let forever = app.buttons["Delete forever"].firstMatch
         scrollTo(forever)
         forever.tap()
         let alert = app.alerts["Delete forever?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        XCTAssertTrue(alert.staticTexts["You can never get this message back."].exists)
+        XCTAssertTrue(alert.staticTexts["Delete 1 message forever? This cannot be undone."].exists)
         attach("Delete forever")
         alert.buttons["Cancel"].tap()
         XCTAssertTrue(title.exists)
@@ -212,7 +214,7 @@ final class SINotifyScreenTests: XCTestCase {
         // Two that are not next to each other.
         app.navigationBars["Messages"].buttons["Select"].tap()
         XCTAssertTrue(count.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Delete"].isEnabled, "nothing chosen yet")
+        XCTAssertFalse(bar("Delete").isEnabled, "nothing chosen yet")
         row("Pick one").tap()
         row("Pick two").tap()
         wait(for: count, toSatisfy: "label == '2 selected'")
@@ -221,7 +223,7 @@ final class SINotifyScreenTests: XCTestCase {
         attach("Two selected")
 
         // Unread ones are asked about first.
-        app.buttons["Delete"].tap()
+        bar("Delete").tap()
         let warning = app.alerts["Warning: unread messages"]
         XCTAssertTrue(warning.waitForExistence(timeout: 5))
         warning.buttons["Delete, including unread"].tap()
@@ -230,15 +232,15 @@ final class SINotifyScreenTests: XCTestCase {
         wait(for: first, toSatisfy: "exists == false")
 
         // Both are in the Trash; take them back together.
-        app.buttons["Trash"].firstMatch.tap()
+        showPlace("Trash")
         XCTAssertTrue(app.navigationBars["Trash"].waitForExistence(timeout: 5))
         app.navigationBars["Trash"].buttons["Select"].tap()
         row("Pick one").tap()
         row("Pick two").tap()
         wait(for: count, toSatisfy: "label == '2 selected'")
-        app.buttons["Restore"].tap()
+        bar("Restore").tap()
         wait(for: row("Pick one"), toSatisfy: "exists == false")
-        app.navigationBars["Trash"].buttons.element(boundBy: 0).tap()
+        showPlace("Messages")
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Pick two"].exists)
     }
@@ -262,11 +264,11 @@ final class SINotifyScreenTests: XCTestCase {
         wait(for: yak, toSatisfy: "exists == false")
         XCTAssertTrue(zebra.exists)
         XCTAssertTrue(showing.label.hasPrefix("Showing 1 of "))
-        XCTAssertTrue(app.buttons["Mark shown read"].exists)
+        XCTAssertTrue(app.buttons["Acknowledge shown"].exists)
         attach("Search")
         app.buttons["Clear search"].tap()
         XCTAssertTrue(yak.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Mark all read"].exists)
+        XCTAssertTrue(app.buttons["Acknowledge all"].exists)
 
         type("nothing like this\n", into: search)
         XCTAssertTrue(app.staticTexts["No messages match."].waitForExistence(timeout: 5))
@@ -286,12 +288,12 @@ final class SINotifyScreenTests: XCTestCase {
         app.navigationBars["Messages"].buttons["Select"].tap()
         app.buttons["Select all"].tap()
         wait(for: app.staticTexts.matching(identifier: "selected").firstMatch, toSatisfy: "label == '1 selected'")
-        app.navigationBars["Messages"].buttons["Done"].tap()
+        app.navigationBars.buttons["Cancel"].tap()
         wait(for: app.buttons["Select all"], toSatisfy: "exists == false")
 
         // Unread only.
-        app.buttons["Mark shown read"].tap()
-        wait(for: app.buttons["Mark shown read"], toSatisfy: "enabled == false")
+        app.buttons["Acknowledge shown"].tap()
+        wait(for: app.buttons["Acknowledge shown"], toSatisfy: "enabled == false")
         app.buttons["Filter"].tap()
         app.buttons["Unread only"].tap()
         XCTAssertTrue(app.staticTexts["No messages match."].waitForExistence(timeout: 5))
@@ -307,6 +309,51 @@ final class SINotifyScreenTests: XCTestCase {
         app.buttons["Clear filters"].tap()
         XCTAssertTrue(zebra.waitForExistence(timeout: 10))
         XCTAssertFalse(yak.exists)
+    }
+
+    func testHoldToSelectThenCopySwitchAndShare() throws {
+        let tag = unique(), held = "Held \(tag)", other = "Other \(tag)"
+        try post("/api/notify", ["title": held, "body": "all passed"])
+        try post("/api/notify", ["title": other])
+        connect()
+        openTab("Messages")
+        let title = app.staticTexts[held].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        let count = app.staticTexts.matching(identifier: "selected").firstMatch
+
+        // Holding starts choosing, with that message chosen.
+        title.press(forDuration: 1.0)
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertEqual(count.label, "1 selected")
+        XCTAssertTrue(row(held).isSelected)
+        XCTAssertFalse(row(other).isSelected)
+        attach("Held")
+
+        // Unticking the last one ends it.
+        row(held).tap()
+        wait(for: count, toSatisfy: "exists == false")
+
+        // Copy says so and ends choosing.
+        title.press(forDuration: 1.0)
+        row(other).tap()
+        bar("Copy").tap()
+        XCTAssertTrue(app.staticTexts["Copied 2 messages"].waitForExistence(timeout: 3))
+        wait(for: count, toSatisfy: "exists == false")
+
+        // Changing place drops the choice.
+        title.press(forDuration: 1.0)
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        showPlace("Trash")
+        XCTAssertFalse(count.exists)
+        showPlace("Messages")
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertFalse(count.exists)
+
+        // Share opens the system's share sheet.
+        title.press(forDuration: 1.0)
+        bar("Share").tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 15))
+        attach("Share sheet")
     }
 
     // A row in selection mode is a button holding the whole message.
@@ -325,8 +372,8 @@ final class SINotifyScreenTests: XCTestCase {
         let kept = app.staticTexts[keep].firstMatch
         XCTAssertTrue(kept.waitForExistence(timeout: 10))
 
-        // Press and hold, then pin.
-        kept.press(forDuration: 1.2)
+        // Every action is behind the button beside the message.
+        app.cells.containing(.staticText, identifier: keep).buttons["More actions"].tap()
         app.buttons["Pin message"].tap()
         XCTAssertTrue(app.images["Pinned"].firstMatch.waitForExistence(timeout: 10))
         attach("Pinned")
@@ -343,7 +390,7 @@ final class SINotifyScreenTests: XCTestCase {
         // Deleting the pinned one on purpose asks first.
         app.navigationBars["Messages"].buttons["Select"].tap()
         row(keep).tap()
-        app.buttons["Delete"].tap()
+        bar("Delete").tap()
         let asked = app.alerts.firstMatch
         XCTAssertTrue(asked.waitForExistence(timeout: 5))
         XCTAssertTrue(asked.staticTexts.matching(NSPredicate(format: "label CONTAINS 'pinned'")).firstMatch.exists)
@@ -351,7 +398,7 @@ final class SINotifyScreenTests: XCTestCase {
         XCTAssertTrue(row(keep).exists)
 
         // Unpin from the selection bar.
-        app.buttons["Unpin"].tap()
+        bar("Unpin").tap()
         wait(for: app.images["Pinned"].firstMatch, toSatisfy: "exists == false")
     }
 
@@ -368,7 +415,7 @@ final class SINotifyScreenTests: XCTestCase {
             app.navigationBars["Messages"].buttons["Select"].tap()
             row(one).tap()
             row(two).tap()
-            app.buttons["Archive"].tap()
+            bar("Archive").tap()
             wait(for: app.staticTexts[one].firstMatch, toSatisfy: "exists == false")
         }
         archiveBoth()
@@ -376,7 +423,7 @@ final class SINotifyScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[one].firstMatch.waitForExistence(timeout: 10))
         archiveBoth()
 
-        app.buttons["Open Archive"].firstMatch.tap()
+        showPlace("Archive")
         XCTAssertTrue(app.navigationBars["Archive"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts[one].firstMatch.waitForExistence(timeout: 10))
         attach("Archive")
@@ -389,10 +436,9 @@ final class SINotifyScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No messages match."].waitForExistence(timeout: 10))
         app.buttons["Clear filters"].tap()
         XCTAssertTrue(app.staticTexts[one].firstMatch.waitForExistence(timeout: 5), "the hidden one was left alone")
-        app.navigationBars["Archive"].buttons.element(boundBy: 0).tap()
 
         // In the Trash, delete only what the search shows.
-        app.buttons["Trash"].firstMatch.tap()
+        showPlace("Trash")
         XCTAssertTrue(app.navigationBars["Trash"].waitForExistence(timeout: 5))
         type("second \(tag)\n", into: app.textFields["Search messages"])
         XCTAssertTrue(app.staticTexts[two].firstMatch.waitForExistence(timeout: 10))
@@ -400,7 +446,7 @@ final class SINotifyScreenTests: XCTestCase {
         app.buttons["Delete shown forever"].tap()
         let forever = app.alerts["Delete forever?"]
         XCTAssertTrue(forever.waitForExistence(timeout: 5))
-        XCTAssertTrue(forever.staticTexts["You can never get this message back."].exists)
+        XCTAssertTrue(forever.staticTexts["Delete 1 message forever? This cannot be undone."].exists)
         forever.buttons["Delete forever"].tap()
         // The Trash may now be empty, or hold other messages that the search hides.
         wait(for: app.staticTexts[two].firstMatch, toSatisfy: "exists == false")
@@ -464,7 +510,7 @@ final class SINotifyScreenTests: XCTestCase {
         centered("SI Notify", "Home")
         openTab("Messages")
         centered("Messages", "Messages empty")
-        app.buttons["Trash"].firstMatch.tap()
+        showPlace("Trash")
         centered("Trash", "Trash empty")
         openTab("Settings")
         centered("Settings", "Settings")
@@ -633,6 +679,20 @@ final class SINotifyScreenTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    // The Messages, Archive and Trash switch under the title.
+    private func showPlace(_ name: String) {
+        let button = app.segmentedControls.buttons[name]
+        for _ in 0..<6 where !(button.exists && button.isHittable) { drag(from: 0.4, to: 0.7) }
+        XCTAssertTrue(button.waitForExistence(timeout: 5), name)
+        button.tap()
+        XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5), "\(name) did not open")
+    }
+
+    // A button in the bar for the chosen messages.
+    private func bar(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "selectionBar").buttons[name].firstMatch
+    }
 
     // Keeps a picture in the test results.
     private func attach(_ name: String) {

@@ -1,7 +1,7 @@
 import Foundation
 import UserNotifications
 
-// Local alerts with a Mark read action. Phase 1 uses these for testing only.
+// Local alerts with an Acknowledge action. Phase 1 uses these for testing only.
 // Web push (the Safari/Home Screen app) still delivers the real task alerts until APNs is set up.
 enum Alerts {
     static let category = "TASK_MESSAGE"
@@ -9,7 +9,7 @@ enum Alerts {
     private static let delegate = AlertDelegate()
 
     static func setUp() {
-        let ack = UNNotificationAction(identifier: ackAction, title: String(localized: "Mark read"), options: [])
+        let ack = UNNotificationAction(identifier: ackAction, title: String(localized: "Acknowledge"), options: [])
         let taskCategory = UNNotificationCategory(
             identifier: category, actions: [ack], intentIdentifiers: [], options: []
         )
@@ -48,7 +48,7 @@ final class AlertDelegate: NSObject, UNUserNotificationCenterDelegate {
         [.banner, .sound, .list]
     }
 
-    // Mark read from the notification: tell the server, then clear this alert.
+    // Acknowledge from the notification: tell the server, then clear this alert.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse

@@ -1,18 +1,22 @@
 import SwiftUI
 
-// The Messages tab.
+// The inbox, the first place under the Messages tab.
 //
-// Order: pinned messages first under "Pinned", then the rest, newest first. Above the list are two
-// buttons for the whole list (Mark all read, Clear all) and the search and filter box.
+// Order: pinned messages first under "Pinned", then the rest, newest first. Above the list are the
+// Messages, Archive and Trash switch, two buttons for the whole list (Acknowledge all, Clear all) and
+// the search and filter box.
 //
-// Gestures: swipe right for Mark read and Pin; swipe left for Delete and Archive; press and hold for
-// every action, including muting the sender. "Select" chooses any number of messages for the bar at
-// the bottom. While a filter is on, every action reaches only the messages on screen.
+// Gestures: swipe right for Acknowledge and Pin; swipe left for Delete and Archive; the button beside a
+// message lists every action, including muting the sender. Holding a message, or "Select", chooses any
+// number of messages for the bar at the bottom. While a filter is on, every action reaches only the
+// messages on screen.
 struct MessagesView: View {
     let model: AppModel
+    @Binding var place: Place
     @State private var clearing: ClearRequest?  // Waiting for the user's answer.
     @State private var selection = Selection()
     @State private var filter = MessageFilter()
+    @State private var copied: Copied?
 
     // What the filter lets through, pinned ones moved to the front.
     private var shown: [ServerMessage] {
@@ -28,14 +32,8 @@ struct MessagesView: View {
         List {
             Section {
                 ScreenTitle("Messages")
-                if selection.isOn {
-                    ButtonPair {
-                        Button { selection.choose(shown) } label: { PairLabel(text: "Select all", symbol: "checkmark.circle") }
-                            .disabled(chosen.count == shown.count)
-                        Button { selection.start() } label: { PairLabel(text: "Select none", symbol: "circle") }
-                            .disabled(chosen.isEmpty)
-                    }
-                } else {
+                PlaceSwitch(model: model, place: $place)
+                if !selection.isOn {
                     ButtonPair {
                         // While searching or filtering, these two work on what is shown.
                         Button {
@@ -44,7 +42,7 @@ struct MessagesView: View {
                             } else {
                                 model.acknowledge(all: true)
                             }
-                        } label: { PairLabel(text: filter.isOn ? "Mark shown read" : "Mark all read", symbol: "checkmark") }
+                        } label: { PairLabel(text: filter.isOn ? "Acknowledge shown" : "Acknowledge all", symbol: "checkmark") }
                             .disabled(filter.isOn ? shown.allSatisfy(\.acked) : model.unacked == 0)
                         Button { Task { clearing = await model.prepareClear(matching: filter) } } label: {
                             PairLabel(text: filter.isOn ? "Clear shown" : "Clear all", symbol: "xmark.bin")
@@ -89,45 +87,28 @@ struct MessagesView: View {
                 ForEach(otherShown) { row($0) }
             }
         }
-        .centeredTitleScreen("Messages")
+        .centeredTitleScreen("Messages", middleTaken: selection.isOn)
         .scrollDismissesKeyboard(.immediately)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button(selection.isOn ? String(localized: "Done") : String(localized: "Select")) {
-                    if selection.isOn { selection.stop() } else { selection.start() }
-                }
-                .disabled(!selection.isOn && model.messages.isEmpty)
-            }
-            if let count = model.archiveCount {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        ShelfView(model: model, shelf: .archive)
-                    } label: {
-                        Label("Open Archive", systemImage: "archivebox")
-                    }
-                    .accessibilityValue("\(count)")
-                }
-            }
-            if let count = model.trashCount {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        ShelfView(model: model, shelf: .trash)
-                    } label: {
-                        Label("Trash", systemImage: "trash")
-                    }
-                    .accessibilityValue("\(count)")
-                }
-            }
-        }
+        .toolbar { SelectionToolbar(selection: $selection, shown: shown, canStart: !shown.isEmpty) }
         .safeAreaInset(edge: .bottom) {
             if selection.isOn {
-                SelectionBar(count: chosen.count) {
+                SelectionBar {
                     ButtonPair {
                         Button {
                             model.acknowledge(ids: chosen.filter { !$0.acked }.map(\.id))
                             selection.stop()
-                        } label: { PairLabel(text: "Mark read", symbol: "checkmark") }
+                        } label: { PairLabel(text: "Acknowledge", symbol: "checkmark") }
                         .disabled(chosen.allSatisfy(\.acked))
+                        if model.hasArchive {
+                            Button {
+                                let ids = chosen.map(\.id)
+                                selection.stop()
+                                Task { await model.archive(ids: ids) }
+                            } label: { PairLabel(text: "Archive", symbol: "archivebox") }
+                            .disabled(chosen.isEmpty || model.isPaused)
+                        }
+                    }
+                    ButtonPair {
                         if model.hasArchive {
                             // When everything chosen is already pinned, the button takes the pins off.
                             let unpin = !chosen.isEmpty && chosen.allSatisfy(\.isPinned)
@@ -138,16 +119,15 @@ struct MessagesView: View {
                             } label: { PairLabel(text: unpin ? "Unpin" : "Pin", symbol: unpin ? "pin.slash" : "pin") }
                             .disabled(chosen.isEmpty || model.isPaused)
                         }
+                        ShareLink(item: sharedText(chosen)) { PairLabel(text: "Share", symbol: "square.and.arrow.up") }
+                            .disabled(chosen.isEmpty)
                     }
                     ButtonPair {
-                        if model.hasArchive {
-                            Button {
-                                let ids = chosen.map(\.id)
-                                selection.stop()
-                                Task { await model.archive(ids: ids) }
-                            } label: { PairLabel(text: "Archive", symbol: "archivebox") }
-                            .disabled(chosen.isEmpty || model.isPaused)
-                        }
+                        Button {
+                            copy(chosen)
+                            selection.stop()
+                        } label: { PairLabel(text: "Copy", symbol: "doc.on.doc") }
+                        .disabled(chosen.isEmpty)
                         // An older server without a trash can't delete chosen messages safely.
                         if model.hasTrash {
                             Button(role: .destructive) {
@@ -161,6 +141,17 @@ struct MessagesView: View {
                         }
                     }
                 }
+            } else if let copied {
+                Text(copiedNotice(copied.count))
+                    .padding()
+                    .frame(maxWidth: .infinity)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
+                    .task(id: copied.id) {
+                        try? await Task.sleep(for: .seconds(4))
+                        if !Task.isCancelled { self.copied = nil }
+                    }
             } else if let offer = model.undo {
                 HStack {
                     Text(offer.text)
@@ -202,7 +193,16 @@ struct MessagesView: View {
                 MessageText(message: message)
             }
         } else {
-            MessageText(message: message)
+            HStack(alignment: .top, spacing: 4) {
+                MessageText(message: message)
+                    .holdToSelect { selection.start(with: message.id) }
+                Menu { menu(for: message) } label: {
+                    Image(systemName: "ellipsis.circle").frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                // Without a style of its own, a tap anywhere on the row would open it.
+                .buttonStyle(.borderless)
+                .accessibilityLabel("More actions")
+            }
                 // The first button of each side is also what a long swipe does.
                 .swipeActions(edge: .trailing) {
                     if model.hasTrash {
@@ -214,7 +214,7 @@ struct MessagesView: View {
                 }
                 .swipeActions(edge: .leading) {
                     if !message.acked {
-                        Button("Mark read") { model.acknowledge(ids: [message.id]) }.tint(.green)
+                        Button("Acknowledge") { model.acknowledge(ids: [message.id]) }.tint(.green)
                     }
                     if model.hasArchive {
                         Button(message.isPinned ? String(localized: "Unpin") : String(localized: "Pin")) {
@@ -223,16 +223,22 @@ struct MessagesView: View {
                         .tint(.orange)
                     }
                 }
-                .contextMenu { menu(for: message) }
         }
     }
 
-    // Press and hold: every action in words, for those who don't swipe.
+    private func copy(_ messages: [ServerMessage]) {
+        UIPasteboard.general.string = sharedText(messages)
+        copied = Copied(count: messages.count)
+    }
+
+    // The button beside a message: every action in words, for those who don't swipe.
     @ViewBuilder
     private func menu(for message: ServerMessage) -> some View {
         if !message.acked {
-            Button { model.acknowledge(ids: [message.id]) } label: { Label("Mark as read", systemImage: "checkmark") }
+            Button { model.acknowledge(ids: [message.id]) } label: { Label("Acknowledge", systemImage: "checkmark") }
         }
+        ShareLink(item: sharedText([message])) { Label("Share", systemImage: "square.and.arrow.up") }
+        Button { copy([message]) } label: { Label("Copy", systemImage: "doc.on.doc") }
         if model.hasArchive {
             Button { Task { await model.setPinned([message.id], !message.isPinned) } } label: {
                 Label(message.isPinned ? String(localized: "Unpin message") : String(localized: "Pin message"), systemImage: message.isPinned ? "pin.slash" : "pin")
@@ -254,4 +260,10 @@ struct MessagesView: View {
     private func askOrDelete(_ message: ServerMessage) {
         if let question = model.delete(message) { clearing = question }
     }
+}
+
+// "Copied" is shown for a few seconds; a new copy starts the time again.
+private struct Copied {
+    let id = UUID()
+    let count: Int
 }

@@ -131,11 +131,56 @@ final class OrganiseTests: XCTestCase {
     }
 
     func testTheTwoShelvesWarnInTheirOwnWords() {
-        XCTAssertEqual(Shelf.trash.warning(1), "You can never get this message back.")
-        XCTAssertEqual(Shelf.trash.warning(3), "You can never get these 3 messages back.")
+        XCTAssertEqual(Shelf.trash.warning(1), "Delete 1 message forever? This cannot be undone.")
+        XCTAssertEqual(Shelf.trash.warning(3), "Delete 3 messages forever? This cannot be undone.")
         XCTAssertEqual(Shelf.archive.warning(1), "This message moves to Trash for 30 days.")
         XCTAssertEqual(Shelf.archive.warning(2), "These 2 messages move to Trash for 30 days.")
-        XCTAssertEqual([Shelf.trash.removeShown, Shelf.archive.backShown], ["Delete shown forever", "Move shown back"])
+        XCTAssertEqual([Shelf.trash.back, Shelf.archive.back, Shelf.archive.backAll, Shelf.archive.backShown],
+                       ["Restore", "Restore", "Restore all", "Restore shown"])
+        XCTAssertEqual(Shelf.trash.removeShown, "Delete shown forever")
+    }
+
+    // MARK: Choosing messages
+
+    func testHoldingAMessageStartsChoosingWithIt() {
+        var selection = Selection()
+        selection.start(with: "a")
+        XCTAssertTrue(selection.isOn)
+        XCTAssertEqual(selection.ids, ["a"])
+    }
+
+    func testUntickingTheLastMessageStopsChoosing() {
+        var selection = Selection()
+        selection.start()
+        XCTAssertTrue(selection.isOn, "the Select button starts with nothing chosen")
+        selection.toggle("a")
+        selection.toggle("b")
+        selection.toggle("a")
+        XCTAssertTrue(selection.isOn)
+        selection.toggle("b")
+        XCTAssertFalse(selection.isOn)
+    }
+
+    // MARK: Share and Copy
+
+    func testSharedTextIsTitleBodyAndTimeWithABlankLineBetweenMessages() {
+        let old = ServerMessage(id: "a", title: "Build done", body: "All passed", createdAt: "2020-03-05T12:00:00Z", acked: true,
+                                source: "Mac - Builder")
+        let short = ServerMessage(id: "b", title: "Waiting", body: "", createdAt: "2020-03-06T12:00:00Z", acked: false)
+        XCTAssertEqual(sharedText([old, short]),
+                       "Build done\nAll passed\n\(old.fullDate)\n\nWaiting\n\(short.fullDate)")
+        XCTAssertEqual(sharedText([]), "")
+    }
+
+    func testTheTimeInSharedTextNeverSaysToday() {
+        let now = ServerMessage(id: "a", title: "Now", body: "", createdAt: ISO8601DateFormatter().string(from: Date()), acked: true)
+        // Whoever receives it may read it another day.
+        XCTAssertTrue(now.fullDate.contains(String(Calendar(identifier: .gregorian).component(.year, from: Date()))), now.fullDate)
+    }
+
+    func testCopyingSaysHowManyWereCopied() {
+        XCTAssertEqual(copiedNotice(1), "Copied 1 message")
+        XCTAssertEqual(copiedNotice(4), "Copied 4 messages")
     }
 
     // MARK: Mute and quiet hours

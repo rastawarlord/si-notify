@@ -55,7 +55,7 @@ struct MainTabs: View {
             NavigationStack { HomeView(model: model, onShowMessages: { tab = .messages }) }
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(Tab.home)
-            NavigationStack { MessagesView(model: model) }
+            NavigationStack { MessagesTab(model: model) }
                 .tabItem { Label("Messages", systemImage: "tray") }
                 .badge(model.unacked)
                 .tag(Tab.messages)
