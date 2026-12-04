@@ -206,6 +206,10 @@ Message titles, text and sender names appear exactly as the sender wrote them.
 
 ## Security and privacy
 
+- The app follows no redirects, so the pairing code is never passed on to another address. If your own
+  server redirects, enter the final address.
+- The saved pairing code stays on this device; it does not move to another one through a backup.
+- To report a vulnerability, see [SECURITY.md](SECURITY.md).
 - The pairing code and server address are kept in the iPhone's Keychain.
 - `http` works only after **Connect anyway**, and is labelled unsecured everywhere. Others on that network
   can read or change what you send. Never use it on public Wi-Fi.
